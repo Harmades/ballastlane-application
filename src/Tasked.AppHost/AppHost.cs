@@ -10,10 +10,21 @@ var jwtSigningKey = builder.AddParameter(
     secret: true,
     persist: true);
 
-builder.AddDotnetProject("api", "../Tasked.Api/Tasked.Api.csproj")
+var api = builder.AddDotnetProject("api", "../Tasked.Api/Tasked.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithUrlForEndpoint("https", _ => new ResourceUrlAnnotation { Url = "/scalar", DisplayText = "API docs" });
+
+// TR-F08: `npm start` runs `prestart` (API types, then config.json from services__api__*), then `ng serve` on PORT.
+var web = builder.AddJavaScriptApp("web", "../Tasked.Web", "start")
+    .WithNpm()
+    .WithReference(api)
+    .WaitFor(api)
+    .WithHttpEndpoint(env: "PORT")
+    .WithExternalHttpEndpoints();
+
+// TR-46: the API accepts cross-origin calls from the web app's origin only.
+api.WithEnvironment("Cors__AllowedOrigins__0", web.GetEndpoint("http"));
 
 await builder.Build().RunAsync();

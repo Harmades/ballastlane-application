@@ -17,8 +17,10 @@ import { timeZoneInterceptor } from './core/http/time-zone.interceptor';
 
 /** TR-F08: the API base URL, then the signed-in user (if a stored token survived), before the first route. */
 async function initialise(): Promise<void> {
-  await inject(ApiConfig).load();
+  // Inject before the first await: the injection context ends there.
+  const config = inject(ApiConfig);
   const auth = inject(AuthStore);
+  await config.load();
   if (auth.hasValidToken()) {
     try {
       await auth.loadUser();

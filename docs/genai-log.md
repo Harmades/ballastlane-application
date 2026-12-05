@@ -90,3 +90,25 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - The sign-in limiter is partitioned by IP and username; the form is buffered first so the partition can read the username.
   - A token for a deleted user gives 401 on `/users/me`.
   - Emails are masked in logs, and no bodies, passwords or tokens are logged.
+
+## Phase 6: Angular frontend
+- **Instruction:** "Start Phase 6". INSTRUCTIONS.md phase 6, with TR § 7, design.md, the OpenAPI files and the user story's acceptance criteria as context. The developer chose `@lucide/angular` over `lucide-angular`, and a scoped npm override so `openapi-typescript` runs on TypeScript 6 (A-13).
+- **Generated:** the Angular 22 app (zoneless, standalone, OnPush, strict): the runtime config and the API types generated from both contracts; `ApiError`; the auth store, guards and the four interceptors in TR-F10's order; the OData filter builder and the route-scoped `TasksStore`; the `shared/ui` design system (button, field, segmented, switch, badge, card, banner, dialog on CDK Dialog, menu on CDK Menu, feedback); the task components; the pages, app shell and lazy routes; and the AppHost `web` resource (`AddJavaScriptApp`, with CORS fed the web origin).
+- **Validated by:** 66 unit tests, committed red before each implementation (dates, filters, `ApiError`, interceptors, `AuthStore`, guards, `TasksStore`, primitives, task components, form helpers). `npm run lint` passes with zero warnings, and it now enforces the layer boundaries: deliberate violations from shared, core and a second feature were each reported, then removed. `ng build` and the .NET build have zero warnings, and all 296 backend tests still pass. A manual pass on the real Aspire stack covered AC-01 to AC-06 and AC-10 to AC-19: sign-in redirect and return, the generic wrong-password message, the password rule message, the case-insensitive duplicate email, filters in the URL, create with field errors and focus, the 412 banner keeping edits and then Reload, saving an edit, quick complete, delete with confirmation, a deleted task's URL showing "not found", the `**` page, and the 360 px layout with no horizontal scroll. The console was clean apart from the browser's own lines for deliberate 400, 404 and 412 responses (L-10).
+- **Corrected:**
+  - The app initializer called `inject()` after an `await`, so it failed outside the injection context; the services are now injected first.
+  - CDK's a11y stylesheet was missing, so the LiveAnnouncer's text ("1 task") showed on the page.
+  - The boundaries config classified every file under `src/app` as `app`, so no layer rule ever fired. Root files are now classified with a file descriptor, and probes prove each rule.
+  - A loading button's click guard ran after the consumer's `(click)`; it now listens in the capture phase.
+  - Lint renamed outputs that shadowed DOM events (`toggle`, `remove`). Spec fixes were limited to typing and those renames, with no assertion changed.
+  - Server field errors now follow TR-F11 literally (`setErrors({ server })`), through `shared/utils/forms.ts`.
+  - TR § 7.1 was updated first to name the two generated schema files.
+- **Edge cases:**
+  - Stale list responses are dropped by a generation counter.
+  - Quick complete is optimistic and rolls back on failure.
+  - An edit sends only the changed fields as a merge patch with `If-Match`; an unchanged past due date stays valid (BR-T-08).
+  - `returnUrl` is accepted only for same-app paths.
+  - A rejected stored token is cleared at start-up without breaking boot.
+  - `?pages=` restores loaded pages, capped at 10.
+  - Due dates never pass through UTC.
+
