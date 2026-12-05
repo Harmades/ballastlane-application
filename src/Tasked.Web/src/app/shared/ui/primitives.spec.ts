@@ -10,7 +10,9 @@ import { TkSwitch } from './switch';
   imports: [TkButton, TkField, TkControl, TkSegmented, TkSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button tk-button variant="primary" [loading]="loading()" (click)="clicks.set(clicks() + 1)">Save</button>
+    <button tk-button variant="primary" [loading]="loading()" (click)="clicks.set(clicks() + 1)">
+      Save
+    </button>
     <tk-field label="Title" hint="Keep it short" [error]="error()" required>
       <input tk-input />
     </tk-field>
@@ -57,14 +59,18 @@ describe('shared/ui primitives (design.md § 2)', () => {
     const label = el.querySelector('label') as HTMLLabelElement;
     expect(label.htmlFor).toBe(input.id);
     expect(label.textContent).toContain('required');
-    expect(el.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toContain('Keep it short');
+    expect(el.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toContain(
+      'Keep it short',
+    );
     expect(input.getAttribute('aria-invalid')).toBeNull();
 
     host.error.set('Title is required.');
     await fixture.whenStable();
 
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(el.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toContain('Title is required.');
+    expect(el.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toContain(
+      'Title is required.',
+    );
   });
 
   it('segmented: a radiogroup navigated with arrow keys', async () => {

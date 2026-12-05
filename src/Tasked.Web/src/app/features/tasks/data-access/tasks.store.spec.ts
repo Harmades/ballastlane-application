@@ -32,17 +32,28 @@ class FakeTasksApi {
 describe('TasksStore (TR-F05, TR-F16)', () => {
   let api: FakeTasksApi;
   let store: TasksStore;
+  const first = (): Task => {
+    const item = store.items()[0];
+    if (!item) {
+      throw new Error('The store has no items.');
+    }
+    return item;
+  };
   let toasts: ToastService;
 
   beforeEach(() => {
     api = new FakeTasksApi();
-    TestBed.configureTestingModule({ providers: [TasksStore, { provide: TasksApi, useValue: api }] });
+    TestBed.configureTestingModule({
+      providers: [TasksStore, { provide: TasksApi, useValue: api }],
+    });
     store = TestBed.inject(TasksStore);
     toasts = TestBed.inject(ToastService);
   });
 
   it('AC-12 loads the first page sorted by due date', async () => {
-    api.list.mockReturnValue(of({ value: [task('a')], nextLink: 'https://api.test/tasks?skip=20' }));
+    api.list.mockReturnValue(
+      of({ value: [task('a')], nextLink: 'https://api.test/tasks?skip=20' }),
+    );
 
     await store.load(DEFAULT_FILTERS);
 
@@ -57,7 +68,10 @@ describe('TasksStore (TR-F05, TR-F16)', () => {
 
     await store.load({ ...DEFAULT_FILTERS, status: 'completed' });
 
-    expect(api.list).toHaveBeenCalledWith({ filter: "status eq 'completed'", orderby: 'dueDate asc' });
+    expect(api.list).toHaveBeenCalledWith({
+      filter: "status eq 'completed'",
+      orderby: 'dueDate asc',
+    });
     expect(store.isEmptyBecauseOfFilters()).toBe(true);
   });
 
@@ -116,25 +130,27 @@ describe('TasksStore (TR-F05, TR-F16)', () => {
     const saved = new Subject<Task>();
     api.update.mockReturnValue(saved);
 
-    const toggling = store.toggleComplete(store.items()[0]!);
+    const toggling = store.toggleComplete(first());
 
-    expect(store.items()[0]!.status).toBe('completed');
+    expect(first().status).toBe('completed');
     expect(api.update).toHaveBeenCalledWith('a', { status: 'completed' }, '"1"');
     saved.next(task('a', { status: 'completed', etag: '"2"' }));
     saved.complete();
     await toggling;
-    expect(store.items()[0]!.etag).toBe('"2"');
+    expect(first().etag).toBe('"2"');
   });
 
   it('rolls back a failed toggle and shows an error toast', async () => {
     api.list.mockReturnValue(of({ value: [task('a', { status: 'completed' })] }));
     await store.load(DEFAULT_FILTERS);
-    api.update.mockReturnValue(throwError(() => new ApiError(412, 'PreconditionFailed', 'Changed', {})));
+    api.update.mockReturnValue(
+      throwError(() => new ApiError(412, 'PreconditionFailed', 'Changed', {})),
+    );
     const error = vi.spyOn(toasts, 'error');
 
-    await store.toggleComplete(store.items()[0]!);
+    await store.toggleComplete(first());
 
-    expect(store.items()[0]!.status).toBe('completed');
+    expect(first().status).toBe('completed');
     expect(error).toHaveBeenCalled();
   });
 
@@ -144,7 +160,7 @@ describe('TasksStore (TR-F05, TR-F16)', () => {
     api.remove.mockReturnValue(of(undefined));
     const success = vi.spyOn(toasts, 'success');
 
-    await store.remove(store.items()[0]!);
+    await store.remove(first());
 
     expect(store.items().map((t) => t.id)).toEqual(['b']);
     expect(success).toHaveBeenCalledWith('Task deleted');

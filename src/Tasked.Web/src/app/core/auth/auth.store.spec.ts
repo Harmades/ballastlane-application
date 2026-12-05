@@ -10,7 +10,9 @@ describe('AuthStore (TR-F13)', () => {
   const valid = () => fakeJwt({ exp: Math.floor(Date.now() / 1000) + 3600 });
 
   function create(): { store: AuthStore; backend: HttpTestingController } {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     TestBed.inject(ApiConfig).use({ apiBaseUrl: api });
     return { store: TestBed.inject(AuthStore), backend: TestBed.inject(HttpTestingController) };
   }
@@ -43,12 +45,17 @@ describe('AuthStore (TR-F13)', () => {
 
     const signingIn = store.signIn('maya@example.com', 'Sunrise2026');
     const tokenRequest = backend.expectOne(`${api}/auth/token`);
-    expect(tokenRequest.request.body).toBe('grant_type=password&username=maya%40example.com&password=Sunrise2026');
+    expect(tokenRequest.request.body).toBe(
+      'grant_type=password&username=maya%40example.com&password=Sunrise2026',
+    );
     tokenRequest.flush({ access_token: token, token_type: 'Bearer', expires_in: 3600 });
     await Promise.resolve();
-    backend
-      .expectOne(`${api}/users/me`)
-      .flush({ id: 'u1', email: 'maya@example.com', displayName: 'Maya', createdAt: '2026-12-01T00:00:00Z' });
+    backend.expectOne(`${api}/users/me`).flush({
+      id: 'u1',
+      email: 'maya@example.com',
+      displayName: 'Maya',
+      createdAt: '2026-12-01T00:00:00Z',
+    });
     await signingIn;
 
     expect(store.token()).toBe(token);

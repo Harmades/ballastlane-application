@@ -26,33 +26,60 @@ module.exports = defineConfig([
         { type: 'shared', pattern: 'src/app/shared/*' },
         { type: 'core', pattern: 'src/app/core/*' },
         { type: 'feature', pattern: 'src/app/features/*', capture: ['feature'] },
-        { type: 'app', pattern: 'src/app/*.ts', mode: 'file' },
       ],
+      // The composition root (app.ts, app.config.ts, app.routes.ts) is classified by file, not by folder.
+      'boundaries/files': [{ category: 'app', pattern: 'src/app/*.ts' }],
     },
     rules: {
-      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'tk', style: 'kebab-case' }],
-      '@angular-eslint/component-selector': ['error', { type: ['element', 'attribute'], prefix: 'tk', style: 'kebab-case' }],
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: 'tk', style: 'kebab-case' },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: ['element', 'attribute'], prefix: 'tk', style: 'kebab-case' },
+      ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@angular-eslint/prefer-signals': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      // Angular components and directives are often empty classes carrying only a decorator.
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
       'boundaries/dependencies': [
         'error',
         {
           default: 'disallow',
           policies: [
-            { from: { element: { type: 'shared' } }, allow: { to: { element: { type: 'shared' } } } },
-            { from: { element: { type: 'core' } }, allow: { to: { element: { types: ['core', 'shared'] } } } },
+            {
+              from: { element: { type: 'shared' } },
+              allow: { to: { element: { type: 'shared' } } },
+            },
+            {
+              from: { element: { type: 'core' } },
+              allow: { to: { element: { types: ['core', 'shared'] } } },
+            },
             {
               from: { element: { type: 'feature' } },
               allow: {
                 to: [
                   { element: { types: ['core', 'shared'] } },
-                  { element: { type: 'feature', captured: { feature: '{{ from.element.captured.feature }}' } } },
+                  {
+                    element: {
+                      type: 'feature',
+                      captured: { feature: '{{ from.element.captured.feature }}' },
+                    },
+                  },
                 ],
               },
             },
-            { from: { element: { type: 'app' } }, allow: { to: { element: { types: ['app', 'core', 'shared', 'feature'] } } } },
+            {
+              from: { file: { categories: 'app' } },
+              allow: { to: { element: { types: ['core', 'shared', 'feature'] } } },
+            },
+            {
+              from: { file: { categories: 'app' } },
+              allow: { to: { file: { categories: 'app' } } },
+            },
           ],
         },
       ],

@@ -44,10 +44,12 @@ export class TasksApi {
       headers = headers.set('If-Match', etag);
     }
 
-    return this.#http.patch<Task>(this.#config.url(`/tasks/${encodeURIComponent(id)}`), patch, { headers });
+    return this.#http.patch<Task>(this.#config.url(`/tasks/${encodeURIComponent(id)}`), patch, {
+      headers,
+    });
   }
 
-  remove(id: string): Observable<void> {
-    return this.#http.delete<void>(this.#config.url(`/tasks/${encodeURIComponent(id)}`));
+  remove(id: string): Observable<undefined> {
+    return this.#http.delete<undefined>(this.#config.url(`/tasks/${encodeURIComponent(id)}`));
   }
 }

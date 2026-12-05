@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { authGuard, guestGuard } from './auth.guard';
 import { AuthStore } from './auth.store';
@@ -15,7 +20,9 @@ describe('auth guards (TR-F09)', () => {
   });
 
   it('AC-06 sends signed-out visitors to login with a returnUrl', () => {
-    const result = TestBed.runInInjectionContext(() => authGuard(route, state('/tasks?status=completed')));
+    const result = TestBed.runInInjectionContext(() =>
+      authGuard(route, state('/tasks?status=completed')),
+    );
 
     expect(result).toBeInstanceOf(UrlTree);
     expect((result as UrlTree).toString()).toBe('/login?returnUrl=%2Ftasks%3Fstatus%3Dcompleted');

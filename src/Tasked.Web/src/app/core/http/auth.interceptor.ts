@@ -8,7 +8,11 @@ export const isTokenEndpoint = (url: string) => url.split('?')[0]?.endsWith('/au
 /** Adds the bearer token to API calls, except the token endpoint itself. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const token = inject(AuthStore).token();
-  if (token === null || !inject(ApiConfig).isApiRequest(request.url) || isTokenEndpoint(request.url)) {
+  if (
+    token === null ||
+    !inject(ApiConfig).isApiRequest(request.url) ||
+    isTokenEndpoint(request.url)
+  ) {
     return next(request);
   }
 

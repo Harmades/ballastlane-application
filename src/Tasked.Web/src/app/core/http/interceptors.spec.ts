@@ -23,7 +23,14 @@ describe('HTTP interceptors (TR-F10)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([apiVersionInterceptor, timeZoneInterceptor, authInterceptor, errorInterceptor])),
+        provideHttpClient(
+          withInterceptors([
+            apiVersionInterceptor,
+            timeZoneInterceptor,
+            authInterceptor,
+            errorInterceptor,
+          ]),
+        ),
         provideHttpClientTesting(),
       ],
     });
@@ -39,7 +46,11 @@ describe('HTTP interceptors (TR-F10)', () => {
     http.get(`${api}/tasks`).subscribe();
     http.get('/config.json').subscribe();
 
-    expect(backend.expectOne(`${api}/tasks?api-version=${API_VERSION}`).request.params.get('api-version')).toBe(API_VERSION);
+    expect(
+      backend
+        .expectOne(`${api}/tasks?api-version=${API_VERSION}`)
+        .request.params.get('api-version'),
+    ).toBe(API_VERSION);
     expect(backend.expectOne('/config.json').request.params.has('api-version')).toBe(false);
   });
 
@@ -55,8 +66,12 @@ describe('HTTP interceptors (TR-F10)', () => {
     http.get(`${api}/tasks`).subscribe();
 
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(backend.expectOne((r) => r.method === 'POST').request.headers.get('x-timezone')).toBe(zone);
-    expect(backend.expectOne((r) => r.method === 'GET').request.headers.has('x-timezone')).toBe(false);
+    expect(backend.expectOne((r) => r.method === 'POST').request.headers.get('x-timezone')).toBe(
+      zone,
+    );
+    expect(backend.expectOne((r) => r.method === 'GET').request.headers.has('x-timezone')).toBe(
+      false,
+    );
   });
 
   it('adds the bearer token, except on the token endpoint', () => {
@@ -65,15 +80,22 @@ describe('HTTP interceptors (TR-F10)', () => {
     http.get(`${api}/tasks`).subscribe();
     http.post(`${api}/auth/token`, '').subscribe();
 
-    expect(backend.expectOne((r) => r.url.endsWith('/tasks')).request.headers.get('Authorization')).toMatch(/^Bearer /);
-    expect(backend.expectOne((r) => r.url.endsWith('/auth/token')).request.headers.has('Authorization')).toBe(false);
+    expect(
+      backend.expectOne((r) => r.url.endsWith('/tasks')).request.headers.get('Authorization'),
+    ).toMatch(/^Bearer /);
+    expect(
+      backend.expectOne((r) => r.url.endsWith('/auth/token')).request.headers.has('Authorization'),
+    ).toBe(false);
   });
 
   it('turns errors into ApiError', async () => {
     const result = firstValueFrom(http.get(`${api}/tasks/1`));
     backend
       .expectOne((r) => r.url.endsWith('/tasks/1'))
-      .flush({ code: 'TaskNotFound', status: 404, title: 'Not Found', type: 'about:blank' }, { status: 404, statusText: 'Not Found' });
+      .flush(
+        { code: 'TaskNotFound', status: 404, title: 'Not Found', type: 'about:blank' },
+        { status: 404, statusText: 'Not Found' },
+      );
 
     await expect(result).rejects.toMatchObject({ code: 'TaskNotFound', status: 404 });
     await expect(result).rejects.toBeInstanceOf(ApiError);
@@ -85,7 +107,9 @@ describe('HTTP interceptors (TR-F10)', () => {
     auth.useToken(fakeJwt({ exp: Date.now() / 1000 + 600 }));
 
     const result = firstValueFrom(http.get(`${api}/tasks`));
-    backend.expectOne((r) => r.url.endsWith('/tasks')).flush({ code: 'Unauthenticated' }, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne((r) => r.url.endsWith('/tasks'))
+      .flush({ code: 'Unauthenticated' }, { status: 401, statusText: 'Unauthorized' });
 
     await expect(result).rejects.toMatchObject({ status: 401 });
     expect(auth.isAuthenticated()).toBe(false);
@@ -97,7 +121,9 @@ describe('HTTP interceptors (TR-F10)', () => {
     const navigate = vi.spyOn(router, 'navigate');
 
     const result = firstValueFrom(http.post(`${api}/auth/token`, ''));
-    backend.expectOne((r) => r.url.endsWith('/auth/token')).flush({ error: 'invalid_grant' }, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne((r) => r.url.endsWith('/auth/token'))
+      .flush({ error: 'invalid_grant' }, { status: 401, statusText: 'Unauthorized' });
 
     await expect(result).rejects.toMatchObject({ code: 'invalid_grant' });
     expect(navigate).not.toHaveBeenCalled();

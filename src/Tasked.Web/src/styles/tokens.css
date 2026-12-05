@@ -34,7 +34,7 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --radius-sm: 4px;
   --radius-md: 6px;

@@ -1,4 +1,10 @@
-import { DEFAULT_FILTERS, filtersFromQuery, filtersToQuery, isDefaultFilters, toODataFilter } from './task-filter';
+import {
+  DEFAULT_FILTERS,
+  filtersFromQuery,
+  filtersToQuery,
+  isDefaultFilters,
+  toODataFilter,
+} from './task-filter';
 
 describe('task-filter', () => {
   const today = '2026-12-05';
@@ -8,7 +14,9 @@ describe('task-filter', () => {
   });
 
   it('AC-13 filters by status with a quoted literal', () => {
-    expect(toODataFilter({ ...DEFAULT_FILTERS, status: 'inProgress' }, today)).toBe("status eq 'inProgress'");
+    expect(toODataFilter({ ...DEFAULT_FILTERS, status: 'inProgress' }, today)).toBe(
+      "status eq 'inProgress'",
+    );
   });
 
   it('AC-14 the overdue view is not completed and due before today', () => {
@@ -32,7 +40,9 @@ describe('task-filter', () => {
   });
 
   it('falls back to defaults for unknown query values', () => {
-    expect(filtersFromQuery({ status: 'archived', overdue: 'yes', sort: 'status asc' })).toEqual(DEFAULT_FILTERS);
+    expect(filtersFromQuery({ status: 'archived', overdue: 'yes', sort: 'status asc' })).toEqual(
+      DEFAULT_FILTERS,
+    );
     expect(isDefaultFilters(filtersFromQuery({}))).toBe(true);
   });
 });

@@ -30,7 +30,9 @@ export class TasksStore {
   readonly filters = this.#filters.asReadonly();
   readonly hasMore = computed(() => this.#nextLink() !== undefined);
   readonly isEmpty = computed(() => this.#state() === 'ready' && this.#items().length === 0);
-  readonly isEmptyBecauseOfFilters = computed(() => this.isEmpty() && !isDefaultFilters(this.#filters()));
+  readonly isEmptyBecauseOfFilters = computed(
+    () => this.isEmpty() && !isDefaultFilters(this.#filters()),
+  );
 
   async load(filters: TaskFilters): Promise<void> {
     const generation = ++this.#generation;
@@ -48,7 +50,9 @@ export class TasksStore {
       this.#items.set(page.value);
       this.#nextLink.set(page.nextLink);
       this.#state.set('ready');
-      void this.#announcer.announce(page.value.length === 1 ? '1 task' : `${page.value.length} tasks`);
+      void this.#announcer.announce(
+        page.value.length === 1 ? '1 task' : `${page.value.length} tasks`,
+      );
     } catch {
       if (generation === this.#generation) {
         this.#state.set('error');

@@ -1,4 +1,4 @@
-import { ComponentRef } from '@angular/core';
+import { ComponentRef, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Task } from '../../../core/api/api-types';
@@ -24,7 +24,7 @@ function task(overrides: Partial<Task> = {}): Task {
   };
 }
 
-async function mount<T>(type: new (...args: never[]) => T, inputs: Record<string, unknown>) {
+async function mount<T>(type: Type<T>, inputs: Record<string, unknown>) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture: ComponentFixture<T> = TestBed.createComponent(type);
   const ref: ComponentRef<T> = fixture.componentRef;
@@ -78,7 +78,7 @@ describe('task-row', () => {
   it('quick complete emits toggle and is labelled for the current state', async () => {
     const { fixture, el } = await mount(TaskRow, { task: task(), today });
     const toggled: Task[] = [];
-    fixture.componentInstance.toggle.subscribe((t: Task) => toggled.push(t));
+    fixture.componentInstance.toggleComplete.subscribe((t: Task) => toggled.push(t));
 
     const button = el.querySelector('button[aria-label="Mark as completed"]') as HTMLButtonElement;
     button.click();
@@ -101,7 +101,9 @@ describe('task-row', () => {
 
 describe('task-form (TR-F11)', () => {
   function field(el: HTMLElement, label: string): HTMLInputElement {
-    const labelEl = Array.from(el.querySelectorAll('label')).find((l) => l.textContent?.includes(label));
+    const labelEl = Array.from(el.querySelectorAll('label')).find((l) =>
+      l.textContent?.includes(label),
+    );
     return el.querySelector(`#${labelEl?.htmlFor}`) as HTMLInputElement;
   }
 
@@ -121,7 +123,9 @@ describe('task-form (TR-F11)', () => {
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await fixture.whenStable();
 
-    expect(saved).toEqual([{ title: 'Book flights', description: null, status: 'notStarted', dueDate: '2026-12-15' }]);
+    expect(saved).toEqual([
+      { title: 'Book flights', description: null, status: 'notStarted', dueDate: '2026-12-15' },
+    ]);
   });
 
   it('AC-11 an empty title and a past due date block the submit and show field errors', async () => {
@@ -140,7 +144,11 @@ describe('task-form (TR-F11)', () => {
   });
 
   it('BR-T-08 editing keeps an unchanged past due date valid', async () => {
-    const { fixture, el } = await mount(TaskForm, { today, mode: 'edit', task: task({ dueDate: '2026-12-01' }) });
+    const { fixture, el } = await mount(TaskForm, {
+      today,
+      mode: 'edit',
+      task: task({ dueDate: '2026-12-01' }),
+    });
     const saved: TaskFormValue[] = [];
     fixture.componentInstance.save.subscribe((v: TaskFormValue) => saved.push(v));
 
@@ -153,7 +161,9 @@ describe('task-form (TR-F11)', () => {
   it('shows server field errors under the matching field', async () => {
     const { fixture, el } = await mount(TaskForm, { today, mode: 'create' });
 
-    fixture.componentRef.setInput('serverErrors', { title: ['Title must be at most 200 characters.'] });
+    fixture.componentRef.setInput('serverErrors', {
+      title: ['Title must be at most 200 characters.'],
+    });
     await fixture.whenStable();
 
     expect(el.textContent).toContain('Title must be at most 200 characters.');

@@ -28,7 +28,10 @@ describe('ApiError', () => {
 
   it('maps an OAuth error body', () => {
     const error = ApiError.from(
-      new HttpErrorResponse({ status: 400, error: { error: 'invalid_grant', error_description: 'Invalid email or password.' } }),
+      new HttpErrorResponse({
+        status: 400,
+        error: { error: 'invalid_grant', error_description: 'Invalid email or password.' },
+      }),
     );
 
     expect(error.code).toBe('invalid_grant');
@@ -37,7 +40,10 @@ describe('ApiError', () => {
 
   it('falls back to the x-error-code header and a generic message', () => {
     const error = ApiError.from(
-      new HttpErrorResponse({ status: 412, headers: new HttpHeaders({ 'x-error-code': 'PreconditionFailed' }) }),
+      new HttpErrorResponse({
+        status: 412,
+        headers: new HttpHeaders({ 'x-error-code': 'PreconditionFailed' }),
+      }),
     );
 
     expect(error.code).toBe('PreconditionFailed');

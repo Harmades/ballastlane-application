@@ -15,7 +15,11 @@ export class AuthApi {
   }
 
   token(email: string, password: string): Observable<TokenResponse> {
-    const body = new URLSearchParams({ grant_type: 'password', username: email, password }).toString();
+    const body = new URLSearchParams({
+      grant_type: 'password',
+      username: email,
+      password,
+    }).toString();
     return this.#http.post<TokenResponse>(this.#config.url('/auth/token'), body, {
       headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
     });
