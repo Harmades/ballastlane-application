@@ -13,7 +13,7 @@ public sealed class JwtTokenIssuerTests
     {
         Issuer = "https://tasked.local",
         Audience = "tasked-api",
-        SigningKey = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)i).ToArray()),
+        SigningKey = "unit-test-signing-key-0123456789abcdef",
         LifetimeMinutes = 60,
     };
 
@@ -47,11 +47,21 @@ public sealed class JwtTokenIssuerTests
     }
 
     [Fact]
-    public void TR_43_Signing_key_shorter_than_256_bits_is_rejected()
+    public void TR_43_Signing_key_shorter_than_32_characters_is_rejected()
     {
-        var weak = new JwtOptions { Issuer = "i", Audience = "a", SigningKey = Convert.ToBase64String(new byte[16]) };
+        var weak = new JwtOptions { Issuer = "i", Audience = "a", SigningKey = new string('k', 31) };
 
         Should.Throw<OptionsValidationException>(() => new JwtOptionsValidator().Validate(null, weak).ThrowIfFailed(weak));
+    }
+
+    [Fact]
+    public void TR_43_Signing_key_of_32_characters_is_accepted_and_used_as_utf8()
+    {
+        var key = new string('k', 32);
+        var options = new JwtOptions { Issuer = "i", Audience = "a", SigningKey = key };
+
+        new JwtOptionsValidator().Validate(null, options).Succeeded.ShouldBeTrue();
+        options.CreateSigningKey().Key.ShouldBe(System.Text.Encoding.UTF8.GetBytes(key));
     }
 }
 
