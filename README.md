@@ -22,7 +22,7 @@ Built for the Ballast Lane .NET technical exercise with an ASP.NET Core Web API,
 | Layer | Technology |
 |---|---|
 | Backend | .NET 10, ASP.NET Core Web API (MVC controllers) |
-| Data | PostgreSQL 17 through ADO.NET (`Npgsql`), with hand-written SQL and no ORM |
+| Data | PostgreSQL 18 through ADO.NET (`Npgsql`), with hand-written SQL and no ORM |
 | Auth | JWT bearer tokens, OAuth 2.0-compatible token endpoint, PBKDF2 password hashing |
 | Frontend | Angular (standalone, zoneless, signals) and Tailwind CSS v4 with our own design system |
 | Orchestration | .NET Aspire: PostgreSQL in Docker, the API, and the Angular app, with OpenTelemetry |
@@ -47,7 +47,7 @@ Built for the Ballast Lane .NET technical exercise with an ASP.NET Core Web API,
            │                        └────────────┬───────────┘
 ┌──────────▼────────────┐                        │
 │ Tasked.Domain         │               ┌────────▼────────┐
-│ entities · rules      │               │ PostgreSQL 17   │
+│ entities · rules      │               │ PostgreSQL 18   │
 └───────────────────────┘               └─────────────────┘
 ```
 
@@ -71,13 +71,12 @@ Full detail: [specs/technical-requirements.md](specs/technical-requirements.md).
 ```powershell
 git clone <repository-url>
 cd ballastlane-application
-cd src/Tasked.Web; npm install; cd ../..
 dotnet run --project src/Tasked.AppHost
 ```
 
 If you have the [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/cli/overview), `aspire run` does the same.
 
-The first run pulls the PostgreSQL image, applies the database migrations, and seeds demo data. The console prints the **Aspire dashboard** URL. Open it to find:
+The first run pulls the PostgreSQL image, installs the Angular app's npm packages (the `web-installer` resource), applies the database migrations, and seeds demo data. The console prints the **Aspire dashboard** URL. Open it to find:
 
 | Resource | What it is |
 |---|---|
@@ -108,11 +107,13 @@ These credentials are for local demo only.
 |---|---|
 | Everything except E2E | `dotnet test --solution Tasked.slnx --filter-not-trait "Category=E2E"` |
 | End-to-end (Playwright) | See below |
-| Angular unit tests | `cd src/Tasked.Web; npm test` |
+| Angular unit tests and lint | `cd src/Tasked.Web; npm test; npm run lint` |
 
 The integration, API, and contract tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 **End-to-end tests** start the whole stack through the Aspire AppHost and drive Chromium with Playwright:
+
+The browser install is needed once per machine:
 
 ```powershell
 dotnet build tests/Tasked.E2E.Tests
@@ -126,6 +127,7 @@ What each suite proves, and how the API contract tests keep the code and the Ope
 
 ```text
 specs/                         Design-first specifications (start here)
+docs/                          GenAI log and write-up, presentation outline
 src/
   Tasked.AppHost/              Aspire orchestration
   Tasked.ServiceDefaults/      OpenTelemetry, health checks, resilience
@@ -138,6 +140,7 @@ tests/
   Tasked.Domain.Tests/
   Tasked.Application.Tests/
   Tasked.Infrastructure.Tests/
+  Tasked.Architecture.Tests/   Dependency rules and forbidden libraries
   Tasked.Api.Tests/            API, contract, and coverage tests
   Tasked.E2E.Tests/            Playwright end-to-end tests
 ```

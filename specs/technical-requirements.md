@@ -14,7 +14,7 @@ Related specs: [user-story.md](user-story.md) · [business-rules.md](business-ru
 |---|---|
 | TR-01 | The backend **MUST** be written in C# on **.NET 10 (LTS)**. |
 | TR-02 | The HTTP API **MUST** use **ASP.NET Core Web API with MVC controllers** (`AddControllers()`, `[ApiController]`). Server-rendered MVC Views are not used: the Angular SPA replaces them. See [§ 9](#9-why-controllers-satisfy-the-aspnet-mvc-requirement). |
-| TR-03 | The data store **MUST** be **PostgreSQL 17**, running as a Docker container managed by Aspire. |
+| TR-03 | The data store **MUST** be **PostgreSQL 18**, running as a Docker container managed by Aspire (image tag pinned to `18` in the AppHost; Testcontainers uses `postgres:18-alpine`). |
 | TR-04 | Local orchestration **MUST** use **.NET Aspire** (AppHost and ServiceDefaults). |
 | TR-05 | The frontend **MUST** be **Angular** (latest stable, v21 or later), styled with **Tailwind CSS v4**, following [design.md](design.md). |
 | TR-06 | The API **MUST** follow the [Azure REST API Guidelines](rest-guidelines.md), with the deviations listed in [api-conventions.md](api-conventions.md). |

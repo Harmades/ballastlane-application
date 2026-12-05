@@ -7,7 +7,7 @@ namespace Tasked.Infrastructure.Tests;
 /// <summary>One PostgreSQL container per test run (TR-73). Tests isolate data by using fresh owners or fresh databases.</summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
     public NpgsqlDataSource DataSource { get; private set; } = null!;
 

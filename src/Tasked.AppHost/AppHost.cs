@@ -1,6 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgAdmin();
+// TR-03: pinned, so an Aspire upgrade cannot silently change the major version under the data volume.
+var postgres = builder.AddPostgres("postgres").WithImageTag("18").WithDataVolume().WithPgAdmin();
 var database = postgres.AddDatabase("taskdb");
 
 // TR-43: generated once, persisted in the AppHost's user-secrets, never committed.
