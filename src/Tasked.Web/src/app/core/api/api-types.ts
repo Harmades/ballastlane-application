@@ -4,6 +4,9 @@
  *
  * L-09: the contracts list readOnly fields (and the writeOnly password) as required, so request and response
  * shapes are derived with Pick/Omit instead of being used as-is.
+ *
+ * CT-06: `prebuild`, `pretest` and `prelint` regenerate the schemas first, so a contract change that breaks the UI
+ * fails `npm run build` (and the tests and lint) at compile time.
  */
 import type { components as IdentityComponents } from './identity.schema';
 import type { components as TasksComponents } from './tasks.schema';

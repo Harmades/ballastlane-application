@@ -12,6 +12,7 @@ public sealed class MobileTests(TaskedAppFixture app, BrowserFixture browser) : 
         HasTouch = true,
     };
 
+    /// <summary>E2E-14: covers AC-19.</summary>
     [Fact]
     public async Task E2E_14_the_main_path_works_at_360px_without_horizontal_scrolling()
     {

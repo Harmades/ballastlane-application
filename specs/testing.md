@@ -106,7 +106,7 @@ One narrow exception (L-10): browsers log every non-2xx response as a console er
 | ID | Scenario | Covers |
 |---|---|---|
 | E2E-01 | Register a new account, sign in, and land on an empty task list | AC-01, AC-04 |
-| E2E-02 | Register with the demo user's email and see "This email is already registered" | AC-02 |
+| E2E-02 | Register with a weak password and see which rule failed, then with the demo user's email and see "This email is already registered" | AC-02, AC-03 |
 | E2E-03 | Sign in with a wrong password and see the generic error; the URL stays on `/login` | AC-05 |
 | E2E-04 | Open `/tasks` without signing in and get redirected to `/login` | AC-06 |
 | E2E-05 | Sign in as the demo user and see the seeded tasks, sorted by due date, with the overdue task highlighted | AC-12, AC-14 |

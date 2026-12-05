@@ -5,6 +5,7 @@ namespace Tasked.E2E.Tests.Scenarios;
 /// <summary>testing § 2.4: E2E-05 to E2E-11.</summary>
 public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) : E2ETest(app, browser)
 {
+    /// <summary>E2E-05: covers AC-12, AC-14.</summary>
     [Fact]
     public async Task E2E_05_the_demo_user_sees_the_seeded_tasks_by_due_date_with_the_overdue_one_highlighted()
     {
@@ -26,6 +27,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         await Expect(tasks.Item("Renew the office lease")).Not.ToContainTextAsync("Overdue");
     }
 
+    /// <summary>E2E-06: covers AC-10.</summary>
     [Fact]
     public async Task E2E_06_a_new_task_appears_as_not_started()
     {
@@ -40,6 +42,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         await Expect(tasks.Item("Book a dentist appointment")).ToContainTextAsync("Not started");
     }
 
+    /// <summary>E2E-07: covers AC-11.</summary>
     [Fact]
     public async Task E2E_07_an_empty_title_and_a_past_due_date_show_field_errors_and_create_nothing()
     {
@@ -56,6 +59,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         (await Api.ListTasksAsync(account)).ShouldBeEmpty();
     }
 
+    /// <summary>E2E-08: covers AC-13, AC-14.</summary>
     [Fact]
     public async Task E2E_08_status_and_overdue_filters_show_only_matching_tasks()
     {
@@ -75,6 +79,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         await Expect(Page.GetByText("No tasks match these filters")).ToBeVisibleAsync();
     }
 
+    /// <summary>E2E-09: covers AC-15.</summary>
     [Fact]
     public async Task E2E_09_edits_and_completion_persist_after_a_reload()
     {
@@ -93,6 +98,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         await Expect(tasks.Item("Send the quarterly report")).ToContainTextAsync("Completed");
     }
 
+    /// <summary>E2E-10: covers AC-16.</summary>
     [Fact]
     public async Task E2E_10_saving_a_task_changed_elsewhere_reports_the_conflict()
     {
@@ -119,6 +125,7 @@ public sealed class TaskCrudTests(TaskedAppFixture app, BrowserFixture browser) 
         await Expect(first.Title).ToHaveValueAsync("Call the plumber about the leak");
     }
 
+    /// <summary>E2E-11: covers AC-17.</summary>
     [Fact]
     public async Task E2E_11_delete_asks_first_and_cancel_keeps_the_task()
     {
