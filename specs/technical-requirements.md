@@ -113,12 +113,13 @@ The approach is **JWT bearer authentication with an OAuth 2.0-compatible token e
 |---|---|
 | TR-40 | `POST /auth/token` **MUST** follow the OAuth 2.0 token endpoint shape ([RFC 6749 §4.3](https://datatracker.ietf.org/doc/html/rfc6749#section-4.3) and [§5](https://datatracker.ietf.org/doc/html/rfc6749#section-5)): a form-encoded request with `grant_type=password`, and a JSON response with `access_token`, `token_type`, and `expires_in`. |
 | TR-41 | Access tokens **MUST** be JWTs signed with **HS256**. They carry `sub` (user id), `email`, `name`, `iss`, `aud`, `iat`, `exp`, and `jti`, and have a lifetime of **60 minutes**. |
-| TR-42 | The API **MUST** validate tokens with `AddAuthentication().AddJwtBearer(...)`, checking issuer, audience, lifetime, and signing key with a clock skew of at most 30 seconds. |
-| TR-43 | The signing key **MUST** be at least 256 bits. It comes from an Aspire secret parameter (`builder.AddParameter("jwt-signing-key", secret: true)`) or user-secrets, and is never committed to source control. |
+| TR-42 | The API **MUST** validate tokens with `AddAuthentication().AddJwtBearer(...)`, checking issuer, audience, lifetime, and signing key with a clock skew of at most 30 seconds. A missing, invalid or expired token **MUST** produce a ProblemDetails `401` with `code: Unauthenticated`, `x-error-code` and `WWW-Authenticate: Bearer`, written in `JwtBearerEvents.OnChallenge` (L-03). |
+| TR-43 | The signing key **MUST** be at least 32 characters (256 bits). Aspire generates it once as a persistent secret parameter (`jwt-signing-key`, stored in the AppHost's user-secrets), so it is never committed to source control. |
 | TR-44 | Passwords **MUST** be hashed with ASP.NET Core Identity's `PasswordHasher<T>` (PBKDF2), used standalone without Identity's EF stores. Plain-text passwords are never stored or logged. |
 | TR-45 | Every Task API endpoint **MUST** require authentication through a fallback authorization policy. Anonymous endpoints opt out explicitly with `[AllowAnonymous]`: `POST /users`, `POST /auth/token`, and the health endpoints. |
 | TR-46 | CORS **MUST** allow only the Angular app's origin, which Aspire provides (the SPA calls the API cross-origin; see TR-F08). |
 | TR-47 | Login failures **MUST NOT** reveal whether the email exists (see BR-U-07). |
+| TR-49 | `POST /auth/token` **MUST** be rate-limited with ASP.NET Core's rate limiter: a fixed window of 5 attempts per minute per client IP and username (configurable through `RateLimiting:TokenPermitLimit`). Excess attempts get a ProblemDetails `429` with `code: TooManyRequests` and `Retry-After` (L-04). |
 | TR-48 | Refresh tokens, logout and token revocation, external identity providers, and roles are **out of scope**. Production would delegate to an OIDC provider such as Entra ID or Keycloak with Authorization Code + PKCE. The OAuth password grant is deprecated in OAuth 2.1 and is acceptable here only because the API and the client are first-party. |
 
 ## 6. API implementation
@@ -237,6 +238,7 @@ In ASP.NET Core, Web API controllers **are** the MVC framework (`Microsoft.AspNe
 | TR-81 | A single command **MUST** start everything: `aspire run` (or `dotnet run --project src/Tasked.AppHost`). |
 | TR-82 | The AppHost **MUST** declare: `AddPostgres("postgres").WithDataVolume().WithPgAdmin()` → `.AddDatabase("taskdb")`; the API with `.WithReference(db).WaitFor(db)`; and the Angular app through Aspire's JavaScript hosting integration, with `.WithReference(api)`. The API resource **MUST** show an "API docs" link to `/scalar` in the Aspire dashboard. |
 | TR-83 | On startup the API applies migrations and then **seeds demo data** only if the `users` table is empty, so a restart never duplicates data. Seed due dates are **relative to the startup date** (UTC), so the demo never goes stale. The seeder writes through the repositories with `TaskItem.Rehydrate`, deliberately bypassing BR-T-07, because the demo needs an overdue task. Seeding can be turned off with `Seed:Enabled=false` (used by the API tests). |
+| TR-85 | **Logging policy (L-06).** Passwords, tokens, `Authorization` headers and request bodies are never logged. Emails are masked (`m***@example.com`). Request logs are Information, handled failures (validation, 401, 404, 409, 412, 429) Warning, unhandled exceptions Error. Logging is structured (message templates) only. |
 | TR-84 | ServiceDefaults **MUST** provide OpenTelemetry (traces, metrics, logs) visible in the Aspire dashboard, plus `/health` and `/alive` endpoints. |
 
 ### Seed data (demo)
