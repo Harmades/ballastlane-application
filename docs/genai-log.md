@@ -112,3 +112,29 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - `?pages=` restores loaded pages, capped at 10.
   - Due dates never pass through UTC.
 
+## Phase 7: End-to-end tests
+- **Instruction:** "Start Phase 7". INSTRUCTIONS.md phase 7, with testing § 2 and the user story as context. L-10 was put to the developer first (quoting testing § 2.3), and they chose "expected statuses only".
+- **Generated:** `tests/Tasked.E2E.Tests`, with these parts:
+  - `TaskedAppFixture` starts the real AppHost through Aspire.Hosting.Testing, with container volumes removed so each run gets a fresh, seeded database.
+  - `E2ETest` gives each test a new browser context. It keeps a trace, a screenshot and a video only when the test fails.
+  - `ConsoleGuard` fails a test on any console error or warning, or uncaught exception.
+  - `ApiSeeder` creates unique users and tasks through the public API.
+  - Page objects for the login, register, task list and form pages; the task list works at desktop and mobile widths.
+  - Scenarios E2E-01 to E2E-14.
+- **Validated by:**
+  - `dotnet test tests/Tasked.E2E.Tests` was green twice in a row (14 of 14, about 1 min 13 s each, including starting the stack).
+  - The guard was checked by removing E2E-03's `ExpectHttpError(400)`: the test then failed, naming the token URL. The declaration was then restored.
+  - Failure artifacts appeared only for the tests that failed in the earlier run.
+  - The fast suites still pass (296 tests), and the solution builds with zero warnings.
+- **Corrected:**
+  - **An accessibility bug in the app:** the list's sort `<select>` sat inside a `<label>`, so its accessible name was its whole option list ("Sort Due date ↑ … Title A–Z"). `GetByLabel("Title")` matched it while the list page was still on screen, which failed five scenarios. The select now has `aria-label="Sort"`, and the form page object waits for the page heading.
+  - Exact label matching was tried and dropped, because required labels read "Title required" (the visually hidden text). This would have broken the very lookups it was meant to protect.
+  - The collection class was renamed for CA1711.
+  - E2E-13 was respecified first: clearing storage doesn't end a session already loaded in memory, so the test stores a token with a broken signature and reloads. The API's 401 then ends the session.
+- **Edge cases:**
+  - Due dates are relative to the local date, and the seeder sends the machine's IANA zone as `x-timezone`.
+  - Seeded users are only read.
+  - The mobile scenario checks for horizontal scrolling at every step.
+  - E2E-10 uses two browser contexts, checks that the user's input survives the 412, and checks that Reload brings the other context's change.
+  - E2E-12 checks that another user's task shows no trace of its title.
+
