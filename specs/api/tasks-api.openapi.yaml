@@ -124,9 +124,11 @@ paths:
       summary: Create a task
       description: |
         Creates a task owned by the caller. The server generates `id` (UUID v7).
-        `status` defaults to `notStarted`. `dueDate` must be today or later (UTC).
+        `status` defaults to `notStarted`. `dueDate` must be today or later in the
+        caller's time zone (`x-timezone`).
       parameters:
         - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/TimeZone'
       requestBody:
         required: true
         content:
@@ -215,6 +217,7 @@ paths:
         A `dueDate` that changes must be today or later. An unchanged past
         `dueDate` is allowed.
       parameters:
+        - $ref: '#/components/parameters/TimeZone'
         - name: If-Match
           in: header
           required: false
@@ -293,6 +296,17 @@ components:
       schema:
         type: string
         enum: ['2026-12-01']
+    TimeZone:
+      name: x-timezone
+      in: header
+      required: false
+      description: |
+        The caller's IANA time zone (for example `America/New_York`). Defines
+        "today" for the due-date rules. Defaults to `UTC`. An unknown zone
+        returns `400 InvalidTimeZone`.
+      schema:
+        type: string
+        default: UTC
     TaskId:
       name: taskId
       in: path
@@ -450,6 +464,7 @@ components:
         - TaskNotFound
         - PreconditionFailed
         - UnsupportedMediaType
+        - InvalidTimeZone
         - InternalError
       x-ms-enum:
         name: ErrorCode

@@ -32,11 +32,12 @@ Every rule **MUST** have at least one unit test named after it (TR-72).
 | BR-T-04 | `description` must be at most 2000 characters. An empty or whitespace-only value is stored as `null`. | `ValidationFailed` (field `description`) | 400 |
 | BR-T-05 | `status` defaults to `notStarted` on create. Any status can change to any other status, so a completed task can be reopened. | — | — |
 | BR-T-06 | `status` must be one of the known values. | `ValidationFailed` (field `status`) | 400 |
-| BR-T-07 | On **create**, `dueDate` is required and must be **today or later**. "Today" is the current UTC date from `TimeProvider`. | `ValidationFailed` (field `dueDate`) | 400 |
+| BR-T-07 | On **create**, `dueDate` is required and must be **today or later**. "Today" is the current date **in the caller's time zone**: the IANA zone sent in the `x-timezone` header, or UTC when the header is absent. The current instant comes from `TimeProvider`. | `ValidationFailed` (field `dueDate`) | 400 |
 | BR-T-08 | On **update**, a `dueDate` that **changes** must be today or later. An unchanged past `dueDate` is allowed, so an overdue task can still be edited or completed. | `ValidationFailed` (field `dueDate`) | 400 |
 | BR-T-09 | A task is visible only to its owner. Reading, updating, or deleting another user's task behaves exactly like a task that doesn't exist, so its existence isn't leaked. | `TaskNotFound` | 404 |
 | BR-T-10 | Updates use optimistic concurrency. If the client sends `If-Match` and it doesn't equal the current ETag, the update is rejected. | `PreconditionFailed` | 412 |
-| BR-T-11 | A task is **overdue** when `dueDate < today` and `status != completed`. This is computed on the client and not stored or returned, per the Azure rule against computable fields. | — | — |
+| BR-T-15 | An `x-timezone` header that isn't a known IANA time zone is rejected. | `InvalidTimeZone` | 400 |
+| BR-T-11 | A task is **overdue** when `dueDate < today` (in the user's time zone) and `status != completed`. This is computed on the client and not stored or returned, per the Azure rule against computable fields. | — | — |
 | BR-T-12 | `ownerId`, `id`, `createdAt`, `updatedAt`, and `etag` are read-only. Sending them in a request fails, unless the value equals the current value. | `ReadOnlyField` | 400 |
 | BR-T-13 | Deleting a task that doesn't exist (or isn't owned by the caller) succeeds with no effect. DELETE is idempotent. | — | 204 |
 | BR-T-14 | Several validation failures are reported together, not one at a time. | `ValidationFailed` | 400 |
@@ -84,6 +85,7 @@ Every error code the API can return. Codes are stable strings: adding one requir
 | `EmailAlreadyRegistered` | 409 | Registration used an email that's already taken |
 | `PreconditionFailed` | 412 | `If-Match` doesn't match the current ETag |
 | `UnsupportedMediaType` | 415 | PATCH wasn't sent as `application/merge-patch+json` |
+| `InvalidTimeZone` | 400 | The `x-timezone` header isn't a known IANA time zone |
 | `InternalError` | 500 | Unexpected failure. No details are exposed; the `traceId` is included |
 
 The token endpoint (`POST /auth/token`) uses OAuth 2.0 error responses (`invalid_request`, `invalid_grant`, `unsupported_grant_type`) instead of ProblemDetails, as RFC 6749 §5.2 requires.

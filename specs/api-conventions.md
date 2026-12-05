@@ -84,6 +84,7 @@ The second example is the "overdue" view: tasks that aren't completed and whose 
 | `Content-Type: application/x-www-form-urlencoded` | Request | `POST /auth/token` |
 | `If-Match` | Request | `PATCH /tasks/{taskId}` (optional) |
 | `If-None-Match` | Request | `GET /tasks/{taskId}` (optional) |
+| `x-timezone` | Request | `POST /tasks`, `PATCH /tasks/{taskId}` (optional). The caller's IANA time zone, for example `America/New_York`; it defines "today" for due-date rules (BR-T-07, BR-T-08). Defaults to `UTC`. An unknown zone returns `400 InvalidTimeZone`. |
 | `traceparent` | Request | Any call (optional). W3C Trace Context: `00-<trace-id>-<parent-id>-<flags>`. If it's absent, the server starts a new trace. |
 | `tracestate` | Request | Any call (optional). W3C Trace Context vendor data, propagated unchanged. |
 | `Location` | Response | `201` responses |
