@@ -164,7 +164,7 @@ A 4 px base (Tailwind `--spacing: 0.25rem`). Only these steps are used, to keep 
 
 ### 1.8 Icons
 
-- **Lucide** (`lucide-angular`): 16 px inline with text, 20 px standalone, stroke width 1.75, `currentColor`.
+- **Lucide** (`@lucide/angular`, the successor of `lucide-angular`, which has no Angular 22 release): 16 px inline with text, 20 px standalone, stroke width 1.75, `currentColor`.
 - The set used: `plus`, `pencil`, `trash-2`, `check`, `circle`, `circle-check`, `calendar`, `alert-circle`, `alert-triangle`, `info`, `x`, `chevron-down`, `log-out`, `loader-2`, `inbox`, `arrow-left`.
 - Decorative icons are `aria-hidden="true"`. Icon-only buttons always have an `aria-label`.
 

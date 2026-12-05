@@ -209,7 +209,7 @@ src/Tasked.Web/src/
 | TR-F16 | **Scope.** The UI **MUST** implement the full CRUD flow: list with status and "overdue" filters (sent as `filter` expressions), sort, and "load more" paging through `nextLink`; create; edit; change status; and delete with confirmation. Overdue tasks are highlighted. |
 | TR-F17 | **Clean console.** The browser console **MUST** show no errors or warnings during the demo flow. |
 | TR-F18 | **Code quality.** TypeScript `strict`, Angular `strictTemplates`, ESLint (`angular-eslint`) and Prettier, with `npm run lint` failing on any warning. No `any` outside generated code. |
-| TR-F19 | **Dependencies.** Runtime dependencies are limited to Angular (including `@angular/cdk` for the dialog, overlay, and a11y utilities), Tailwind CSS, `@fontsource-variable/inter`, and `lucide-angular` icons. No UI component library (no Angular Material, PrimeNG, or similar): the primitives in `shared/ui/` are our own, as specified in [design.md](design.md). |
+| TR-F19 | **Dependencies.** Runtime dependencies are limited to Angular (including `@angular/cdk` for the dialog, overlay, and a11y utilities), Tailwind CSS, `@fontsource-variable/inter`, and `@lucide/angular` icons (Lucide's official Angular package; the older `lucide-angular` stops at Angular 21). No UI component library (no Angular Material, PrimeNG, or similar): the primitives in `shared/ui/` are our own, as specified in [design.md](design.md). |
 
 ## 8. Testing (TDD)
 

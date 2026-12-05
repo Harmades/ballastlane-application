@@ -40,6 +40,7 @@ When an issue is resolved, set its status to **Resolved**, say where it was fixe
 | A-10 | **Light theme only.** | Minimalist scope. The tokens are semantic, so dark mode is a token override later. | A `.dark` token set plus a `prefers-color-scheme` toggle. |
 | A-11 | **Single API host for both APIs.** "Two APIs" are two OpenAPI document groups in one ASP.NET host. | Simpler with Aspire; the boundaries are still explicit in the code. | Separate deployable services if they ever need to scale independently. |
 | A-12 | **Concurrency check is optional.** `If-Match` isn't required on PATCH, so a client that omits it gets last-write-wins. | Keeps simple clients working. The Tasked UI always sends it. | Require `If-Match` (`428 Precondition Required`). |
+| A-13 | **`openapi-typescript` runs on TypeScript 6 through a scoped npm `overrides` entry.** Its peer range is TypeScript ^5, while Angular 22 needs TypeScript 6. | It generates correct types for both contracts on TypeScript 6 (checked in phase 6). The override covers only this dev tool, so peer checks stay strict for everything else. | Remove the override once `openapi-typescript` declares TypeScript 6 support. |
 
 ## Out of scope
 
