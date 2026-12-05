@@ -98,11 +98,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
     app.MapSpecDocuments();
-    app.MapScalarApiReference("/scalar", options => options
-            .WithTitle("Tasked API")
-            .AddDocument("tasks", "Tasks API", "/openapi/tasks.yaml")
-            .AddDocument("identity", "Identity API", "/openapi/identity.yaml")
-            .AddPreferredSecuritySchemes("bearerAuth"))
+    app.MapScalarApiReference("/scalar", (options, context) =>
+        {
+            options.WithTitle("Tasked API")
+                .AddDocument("tasks", "Tasks API", "/openapi/tasks.yaml")
+                .AddDocument("identity", "Identity API", "/openapi/identity.yaml")
+                .AddPreferredSecuritySchemes("bearerAuth");
+
+            // The YAML's server port is illustrative (Aspire assigns the real one): send live requests to this host.
+            options.Servers = [new ScalarServer($"{context.Request.Scheme}://{context.Request.Host}", "This host")];
+        })
         .AllowAnonymous();
 }
 
