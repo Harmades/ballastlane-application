@@ -58,3 +58,35 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - `DateTimeOffset` values are converted to UTC before writing to `timestamptz`.
   - The hasher returns `Failed` for a malformed stored hash instead of throwing.
   - Each Testcontainers test isolates data with fresh users or a fresh database.
+
+## Phase 5: API
+- **Instruction:** "Okay go ahead implement using the instructions." Phase 5 of INSTRUCTIONS.md, with the OpenAPI files, api-conventions, TR § 5–6 and testing § 1 as context.
+- **Generated:** the controllers (`src/Tasked.Api/Controllers/TasksController.cs`), the ProblemDetails pipeline (`Http/Problems.cs`), hand-written request readers, JWT bearer with a ProblemDetails challenge, the token rate limiter, CORS, OpenAPI transformers (`OpenApi/ContractTransformers.cs`), YAML and Scalar serving, the AppHost secret parameter, and the contract-test kit: `ContractClient`, an in-house `OpenApiSchemaValidator`, `OpenApiNormalizer` and the coverage fixture (`tests/Tasked.Api.Tests/Contract/`).
+- **Validated by:** 94 API tests written and committed red first, all green against PostgreSQL in Testcontainers. CT-01 (generated vs. design-first documents, both directions), CT-02 (every response validated against the YAML), CT-03 (29/29 declared responses exercised), CT-04 (served YAML byte-equal), CT-05 (catalogue = OpenAPI enums = `ErrorCodes`). The full suite is 296 tests and the build has zero warnings. A manual pass against the real Aspire stack: seeded demo sign-in, every endpoint's status codes (201, 409, 200, 304, 412, 415, 204, 429), and a live request sent from `/scalar`.
+- **Corrected:**
+  - **L-03, L-04, L-06** were resolved in the specs first (TR-42, TR-49, TR-85), then tested and implemented.
+  - The JWT key moved from base64 to "at least 32 UTF-8 characters", to match TR-43 and the Aspire-generated value. Its test came first.
+  - **A test contradicted the contract:** it expected ProblemDetails for a bad `api-version` on `POST /auth/token`, but the YAML declares only OAuth errors for that 400. The contract wins (INSTRUCTIONS § 1), so the test was corrected and an `IProblemDetailsWriter` answers `invalid_request` there.
+  - **The identity contract got a shared `ErrorCode` component,** the same shape as the tasks contract, so both documents can be generated from one enum.
+  - **CT-01 caught several real drifts, each closed in code, never by loosening the test:**
+    - Numbers were typed `integer|string` (the web JSON defaults read numbers from strings); fixed with `JsonNumberHandling.Strict`.
+    - Enums were camelCased or typed as integers, because options converters override `[JsonConverter]`; fixed with per-enum converters and `JsonStringEnumMemberName`.
+    - Nested types were inlined instead of referenced.
+    - `UnmappedMemberHandling.Disallow` closed every schema.
+    - `description` lost its `null` type.
+  - **Asp.Versioning issues:**
+    - It wrote its own `code` values (`ApiVersionUnspecified`), which CT-02 flagged; they are now mapped to catalogue codes.
+    - The fallback policy turned its 400 rejections, and unknown routes, into 401s; the policy now applies only to controller actions.
+    - Its AV0029 and AV0030 analyzers were suppressed with a reason: documents are grouped by API, not by version.
+  - Scalar first sent live requests to the YAML's illustrative port, then to a malformed `//tasks`; it now uses the request's origin.
+- **Edge cases:**
+  - Unknown, read-only, wrongly typed and absent-versus-null fields are told apart by reading the JSON by hand.
+  - `If-Match` accepts `*` and weak tags; an unparseable value can never match.
+  - Another user's task gives 404 on read and update and 204 on delete, with nothing deleted.
+  - A malformed id gives 404 `TaskNotFound`.
+  - Unknown query parameters are rejected.
+  - `traceId` follows an incoming `traceparent`.
+  - A 500 never leaks details.
+  - The sign-in limiter is partitioned by IP and username; the form is buffered first so the partition can read the username.
+  - A token for a deleted user gives 401 on `/users/me`.
+  - Emails are masked in logs, and no bodies, passwords or tokens are logged.
