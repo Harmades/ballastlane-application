@@ -40,3 +40,7 @@ dotnet_diagnostic.CA1062.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.CA1001.severity = none
+
+# The web app is LF (Prettier; see src/Tasked.Web/.gitattributes).
+[src/Tasked.Web/**]
+end_of_line = lf
