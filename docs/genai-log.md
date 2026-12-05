@@ -42,3 +42,19 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - Only IANA time-zone IDs are accepted, even on Windows, where Windows zone IDs would also resolve (BR-T-15).
   - A task created at 21:00 in New York, which is already the next day in UTC, now uses the local date (L-01).
   - Lists fetch `maxpagesize + 1` rows to decide whether a `nextLink` is needed, without a `COUNT(*)`.
+
+## Phase 4: Infrastructure
+- **Instruction:** phase 4 (TR § 4, TR § 5, TR-83, the seed data table; L-02).
+- **Generated:** `0001_initial.sql`; `MigrationRunner` (embedded scripts, a transaction per script, an advisory lock); `TaskRepository` and `UserRepository` (raw Npgsql, ordinal mapping); `FilterSqlBuilder` (syntax tree to parameterised `WHERE`); `Pbkdf2PasswordHasher`; `JwtTokenIssuer` and `JwtOptions` with a validator; `DemoDataSeeder`; and `DependencyInjection.AddInfrastructure`.
+- **Validated by:** the tests were committed red, then 33 tests passed against a real `postgres:17-alpine` started by Testcontainers. They cover migrations (including idempotency), the round trip, owner isolation, sorting with the `id` tie-breaker, `skip` paging with the one-extra-row check, 7 filter translations, optimistic concurrency, scoped delete, the case-insensitive unique email, the JWT claims and lifetime, rejection of a weak key, and seeding (once, with relative dates).
+- **Corrected:**
+  - **L-02 resolved in the specs first:** TR-83 and the seed table now define dates relative to today, seeding only when no users exist, and bypassing BR-T-07 on purpose.
+  - The analyzers flagged an unchecked `TryParse` (CA1806) when mapping the status column; it now throws on impossible data, because the CHECK constraint guarantees valid values.
+  - The xUnit collection class was renamed because of CA1711.
+  - Embedded migration scripts get an explicit `LogicalName`, because file names starting with digits are otherwise mangled into resource names.
+- **Edge cases:**
+  - `UPDATE … WHERE version = @expected` reports conflicts without a separate read.
+  - Unique violations (SQLSTATE 23505) become a `false` result rather than an exception, so concurrent registrations can't both win.
+  - `DateTimeOffset` values are converted to UTC before writing to `timestamptz`.
+  - The hasher returns `Failed` for a malformed stored hash instead of throwing.
+  - Each Testcontainers test isolates data with fresh users or a fresh database.
