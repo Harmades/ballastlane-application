@@ -236,7 +236,7 @@ In ASP.NET Core, Web API controllers **are** the MVC framework (`Microsoft.AspNe
 | TR-80 | Prerequisites are only the **.NET 10 SDK**, **Docker Desktop**, and **Node.js LTS**. Playwright browsers are needed only to run the E2E tests. |
 | TR-81 | A single command **MUST** start everything: `aspire run` (or `dotnet run --project src/Tasked.AppHost`). |
 | TR-82 | The AppHost **MUST** declare: `AddPostgres("postgres").WithDataVolume().WithPgAdmin()` → `.AddDatabase("taskdb")`; the API with `.WithReference(db).WaitFor(db)`; and the Angular app through Aspire's JavaScript hosting integration, with `.WithReference(api)`. The API resource **MUST** show an "API docs" link to `/scalar` in the Aspire dashboard. |
-| TR-83 | On startup the API applies migrations and then **seeds demo data** if the database is empty. |
+| TR-83 | On startup the API applies migrations and then **seeds demo data** only if the `users` table is empty, so a restart never duplicates data. Seed due dates are **relative to the startup date** (UTC), so the demo never goes stale. The seeder writes through the repositories with `TaskItem.Rehydrate`, deliberately bypassing BR-T-07, because the demo needs an overdue task. Seeding can be turned off with `Seed:Enabled=false` (used by the API tests). |
 | TR-84 | ServiceDefaults **MUST** provide OpenTelemetry (traces, metrics, logs) visible in the Aspire dashboard, plus `/health` and `/alive` endpoints. |
 
 ### Seed data (demo)
@@ -244,5 +244,5 @@ In ASP.NET Core, Web API controllers **are** the MVC framework (`Microsoft.AspNe
 | Item | Value |
 |---|---|
 | Demo user | `demo@tasked.local` / `Demo1234!` (display name "Demo User") |
-| Sample tasks | 6 tasks for the demo user, covering all statuses, one overdue, and due dates spread over the next 2 weeks |
+| Sample tasks | 6 tasks for the demo user, covering all statuses: one overdue (today − 3 days, in progress), one completed in the past (today − 5 days), and four due today, today + 2, today + 7 and today + 14 |
 | Second user | `alex@tasked.local` / `Alex1234!` with 2 tasks, used to demo ownership isolation |
