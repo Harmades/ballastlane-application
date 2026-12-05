@@ -28,6 +28,8 @@ dotnet_diagnostic.CA1873.severity = none
 dotnet_diagnostic.CA2007.severity = none
 # Domain errors expose arrays/collections intentionally as read-only views.
 dotnet_diagnostic.CA1819.severity = none
+# C#-only solution: VB/F# keyword clashes (Error, Optional) don't matter.
+dotnet_diagnostic.CA1716.severity = none
 # IDE0005 needs GenerateDocumentationFile; keep it off.
 dotnet_diagnostic.IDE0005.severity = none
 
