@@ -35,6 +35,7 @@ import { STATUS_OPTIONS } from './status-badge';
         <tk-select-box>
           <select
             tk-select
+            aria-label="Sort"
             class="h-8! text-sm"
             (change)="change({ sort: $any($event.target).value })"
           >
