@@ -11,6 +11,7 @@ namespace Tasked.Api.Tests.Platform;
 [Collection(ApiGroup.Name)]
 public sealed class CrossCuttingTests(ApiFactory factory)
 {
+    /// <summary>Every ProblemDetails operation. The token endpoint answers OAuth errors instead (see below).</summary>
     public static TheoryData<string, string> Operations => new()
     {
         { "GET", "/tasks" },
@@ -20,7 +21,6 @@ public sealed class CrossCuttingTests(ApiFactory factory)
         { "DELETE", "/tasks/{id}" },
         { "GET", "/users/me" },
         { "POST", "/users" },
-        { "POST", "/auth/token" },
     };
 
     public static TheoryData<string, string> ProtectedOperations => new()
@@ -53,6 +53,19 @@ public sealed class CrossCuttingTests(ApiFactory factory)
         var response = await client.SendAsync(Request(method, path.Replace("{id}", Guid.NewGuid().ToString(), StringComparison.Ordinal) + "?api-version=2020-01-01"));
 
         await response.ShouldBeProblemAsync(400, "UnsupportedApiVersionValue");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?api-version=2020-01-01")]
+    public async Task Token_endpoint_reports_a_bad_api_version_as_an_oauth_invalid_request(string query)
+    {
+        var client = factory.CreateContractClient();
+
+        var response = await client.SendAsync(Request("POST", "/auth/token" + query));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.BodyAsync())["error"]!.GetValue<string>().ShouldBe("invalid_request");
     }
 
     [Theory]

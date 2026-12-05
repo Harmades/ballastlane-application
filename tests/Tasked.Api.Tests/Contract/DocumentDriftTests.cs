@@ -12,7 +12,11 @@ public sealed class DocumentDriftTests(ApiFactory factory)
     public async Task CT_01_Generated_document_matches_the_contract(string name, string spec)
     {
         var client = factory.CreateClient();
-        await using var generatedStream = await client.GetStreamAsync(new Uri($"/openapi/{name}.json", UriKind.Relative), TestContext.Current.CancellationToken);
+        var json = await client.GetStringAsync(new Uri($"/openapi/{name}.json", UriKind.Relative), TestContext.Current.CancellationToken);
+        var dump = Path.Combine(RepoPaths.Root, "TestResults", $"openapi-{name}.generated.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(dump)!);
+        await File.WriteAllTextAsync(dump, json, TestContext.Current.CancellationToken); // for diagnosing a drift
+        await using var generatedStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
         var generated = await ContractDocuments.LoadAsync(generatedStream, "json");
         await using var specStream = File.OpenRead(RepoPaths.Spec(spec));
         var contract = await ContractDocuments.LoadAsync(specStream, "yaml");

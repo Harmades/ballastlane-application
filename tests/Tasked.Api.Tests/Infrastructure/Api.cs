@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -20,8 +19,9 @@ internal static class Api
 
     public static HttpRequestMessage Patch(string url, object body) => Json(HttpMethod.Patch, url, body, "application/merge-patch+json");
 
+    /// <summary>Parses the (buffered) body; safe to call more than once.</summary>
     public static async Task<JsonObject> BodyAsync(this HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<JsonObject>(TestContext.Current.CancellationToken))!;
+        JsonNode.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!.AsObject();
 
     public static string? Header(this HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) || response.Content.Headers.TryGetValues(name, out values)
