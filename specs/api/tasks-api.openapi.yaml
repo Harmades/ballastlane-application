@@ -1,0 +1,544 @@
+openapi: 3.1.0
+info:
+  title: Tasked - Tasks API
+  version: "2026-12-01"
+  summary: CRUD for the authenticated user's personal tasks.
+  description: |
+    Design-first contract for the Tasks API (TR-50). Follows the Azure REST API
+    Guidelines with the deviations listed in `specs/api-conventions.md`.
+
+    * Every operation requires a bearer JWT issued by the Identity API.
+    * Every operation requires the `api-version` query parameter.
+    * A user can only see and change their own tasks. Another user's task
+      behaves as if it does not exist (404), so its existence is never leaked.
+    * Errors are RFC 9457 ProblemDetails with a stable `code` member.
+    * Requests may carry W3C Trace Context headers (`traceparent`,
+      `tracestate`). Error bodies return the trace ID as `traceId`.
+servers:
+  - url: https://localhost:7001
+    description: Local (the port is assigned by Aspire)
+security:
+  - bearerAuth: []
+tags:
+  - name: Tasks
+    description: Personal task management.
+
+paths:
+  /tasks:
+    get:
+      tags: [Tasks]
+      operationId: Tasks_List
+      summary: List my tasks
+      description: |
+        Returns a page of the caller's tasks. When more results exist, the
+        response contains `nextLink`, an absolute URL for the next page. It is
+        omitted on the last page. Items may be skipped or duplicated across
+        pages if tasks are created or deleted while paging.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+        - name: filter
+          in: query
+          required: false
+          description: |
+            OData-style filter expression (Azure guidelines subset; see
+            `specs/api-conventions.md#filtering-filter`).
+            Fields: `status` (`eq`, `ne`), and `dueDate`, `createdAt`,
+            `updatedAt` (`eq`, `ne`, `gt`, `ge`, `lt`, `le`). Logical
+            operators: `and`, `or`, `not`, `( )`. No functions. At most 1024
+            characters and 10 comparisons. Anything else returns
+            `400 InvalidQueryParameter`.
+          schema:
+            type: string
+            maxLength: 1024
+          examples:
+            byStatus:
+              value: status eq 'inProgress'
+            overdue:
+              value: status ne 'completed' and dueDate lt 2026-12-05
+            openThisMonth:
+              value: (status eq 'notStarted' or status eq 'inProgress') and dueDate le 2026-12-31
+        - name: orderby
+          in: query
+          required: false
+          description: Sort expression. Ties are broken by `id` for stable paging.
+          schema:
+            type: string
+            enum:
+              - dueDate asc
+              - dueDate desc
+              - createdAt asc
+              - createdAt desc
+              - title asc
+              - title desc
+            default: dueDate asc
+        - name: skip
+          in: query
+          required: false
+          description: Number of tasks to skip.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: maxpagesize
+          in: query
+          required: false
+          description: Maximum number of tasks in one page.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: A page of tasks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedTasks'
+              examples:
+                firstPage:
+                  value:
+                    value:
+                      - id: 0193a6f2-6c1e-7b3a-9d2e-1f4c5a6b7c8d
+                        title: Send meeting notes to the client
+                        description: Include the action items from Thursday.
+                        status: inProgress
+                        dueDate: '2026-12-08'
+                        ownerId: 0193a6f0-1111-7aaa-8bbb-222233334444
+                        createdAt: '2026-12-01T09:15:00Z'
+                        updatedAt: '2026-12-02T14:03:11Z'
+                        etag: '"3"'
+                    nextLink: https://localhost:7001/tasks?api-version=2026-12-01&orderby=dueDate%20asc&skip=20&maxpagesize=20
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Error'
+
+    post:
+      tags: [Tasks]
+      operationId: Tasks_Create
+      summary: Create a task
+      description: |
+        Creates a task owned by the caller. The server generates `id` (UUID v7).
+        `status` defaults to `notStarted`. `dueDate` must be today or later (UTC).
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Task'
+            examples:
+              minimal:
+                value:
+                  title: Book flights for the conference
+                  dueDate: '2026-12-15'
+              full:
+                value:
+                  title: Prepare Q1 budget
+                  description: Draft numbers and share them with finance.
+                  status: inProgress
+                  dueDate: '2026-12-20'
+      responses:
+        '201':
+          description: Task created.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+      - $ref: '#/components/parameters/ApiVersion'
+
+    get:
+      tags: [Tasks]
+      operationId: Tasks_Get
+      summary: Get a task
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: Returns 304 if the task's current ETag matches.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The task.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '304':
+          description: Not modified (the `If-None-Match` value matched).
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+
+    patch:
+      tags: [Tasks]
+      operationId: Tasks_Update
+      summary: Update a task
+      description: |
+        JSON Merge Patch (RFC 7396). Fields that are absent stay unchanged.
+        `null` clears an optional field (`description`); `null` on a required
+        field (`title`, `dueDate`, `status`) is a validation error. Read-only
+        fields are rejected unless they equal the current value.
+        A `dueDate` that changes must be today or later. An unchanged past
+        `dueDate` is allowed.
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          description: Apply the update only if the task's current ETag matches. Otherwise returns 412.
+          schema:
+            type: string
+          example: '"3"'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+            examples:
+              complete:
+                value:
+                  status: completed
+              reschedule:
+                value:
+                  dueDate: '2026-12-31'
+                  description: null
+      responses:
+        '200':
+          description: The updated task.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        default:
+          $ref: '#/components/responses/Error'
+
+    delete:
+      tags: [Tasks]
+      operationId: Tasks_Delete
+      summary: Delete a task
+      description: |
+        Idempotent. Returns 204 even if the task does not exist or belongs to
+        another user (in which case nothing is deleted).
+      responses:
+        '204':
+          description: Deleted, or already absent.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from `POST /auth/token` (Identity API).
+
+  parameters:
+    ApiVersion:
+      name: api-version
+      in: query
+      required: true
+      description: API version in `YYYY-MM-DD` format.
+      schema:
+        type: string
+        enum: ['2026-12-01']
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      description: Task identifier (UUID).
+      schema:
+        type: string
+        format: uuid
+
+  headers:
+    Location:
+      description: Absolute URL of the created resource.
+      schema:
+        type: string
+        format: uri
+    ETag:
+      description: Current entity tag of the task, for example `"3"`.
+      schema:
+        type: string
+    ErrorCode:
+      description: Stable error code, the same as `code` in the body.
+      schema:
+        type: string
+
+  schemas:
+    TaskStatus:
+      type: string
+      description: |
+        Extensible enum. Clients must tolerate values they do not recognise.
+      enum: [notStarted, inProgress, completed]
+      x-ms-enum:
+        name: TaskStatus
+        modelAsString: true
+
+    Task:
+      type: object
+      description: |
+        A personal task. The same schema is used for the create request and
+        for every response. Fields marked `readOnly` are set by the server.
+      additionalProperties: false
+      required: [id, title, status, dueDate, ownerId, createdAt, updatedAt, etag]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Trimmed on the server; must not be blank.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        dueDate:
+          type: string
+          format: date
+          description: Calendar date. Must be today (UTC) or later on create.
+        ownerId:
+          type: string
+          format: uuid
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        etag:
+          type: string
+          readOnly: true
+          description: Entity tag with embedded quotes, for example `"\"3\""`.
+
+    TaskPatch:
+      type: object
+      description: JSON Merge Patch document for `Task`. Every field is optional.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        dueDate:
+          type: string
+          format: date
+
+    PagedTasks:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        nextLink:
+          type: string
+          format: uri
+          description: Absolute URL of the next page. Omitted on the last page.
+
+    ProblemDetails:
+      type: object
+      description: RFC 9457 problem details with a stable `code` extension.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        traceId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: W3C trace ID of the request (the trace-id part of `traceparent`).
+        errors:
+          type: object
+          description: Present only when `code` is `ValidationFailed`. Keys are camelCase field names.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    ErrorCode:
+      type: string
+      description: Stable error code. See `specs/business-rules.md#error-code-catalogue`.
+      enum:
+        - ValidationFailed
+        - InvalidRequestBody
+        - UnknownField
+        - ReadOnlyField
+        - InvalidQueryParameter
+        - MissingApiVersionParameter
+        - UnsupportedApiVersionValue
+        - Unauthenticated
+        - TaskNotFound
+        - PreconditionFailed
+        - UnsupportedMediaType
+        - InternalError
+      x-ms-enum:
+        name: ErrorCode
+        modelAsString: true
+
+  responses:
+    BadRequest:
+      description: |
+        Invalid request: a validation failure, unknown or read-only field,
+        malformed body, invalid query parameter, or missing or unsupported
+        `api-version`.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          examples:
+            validation:
+              value:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: One or more validation errors occurred.
+                status: 400
+                code: ValidationFailed
+                instance: /tasks
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                errors:
+                  title: [Title is required.]
+                  dueDate: [Due date must be today or later.]
+            missingVersion:
+              value:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: Bad Request
+                status: 400
+                code: MissingApiVersionParameter
+                detail: The api-version query parameter (?api-version=) is required for all requests.
+    Unauthorized:
+      description: The bearer token is missing, invalid, or expired.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer error="invalid_token"
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: The task does not exist or is not owned by the caller.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+            title: Not Found
+            status: 404
+            code: TaskNotFound
+            detail: Task '0193a6f2-6c1e-7b3a-9d2e-1f4c5a6b7c8d' was not found.
+    PreconditionFailed:
+      description: The `If-Match` ETag does not match the task's current ETag.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    UnsupportedMediaType:
+      description: PATCH must use `application/merge-patch+json`.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Error:
+      description: Unexpected error. Details are not exposed; use `traceId`.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'

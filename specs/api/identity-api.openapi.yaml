@@ -1,0 +1,349 @@
+openapi: 3.1.0
+info:
+  title: Tasked - Identity API
+  version: "2026-12-01"
+  summary: User registration, login (OAuth 2.0 token endpoint), and the current user's profile.
+  description: |
+    Design-first contract for the Identity API (TR-50).
+
+    | Endpoint            | Auth      |
+    |---------------------|-----------|
+    | `POST /users`       | Anonymous |
+    | `POST /auth/token`  | Anonymous |
+    | `GET /users/me`     | Bearer    |
+
+    `POST /auth/token` follows RFC 6749 (form-encoded request, snake_case
+    response, OAuth error format) instead of the project's JSON and
+    ProblemDetails conventions. See `specs/api-conventions.md`.
+servers:
+  - url: https://localhost:7001
+    description: Local (the port is assigned by Aspire)
+tags:
+  - name: Users
+  - name: Auth
+
+paths:
+  /users:
+    post:
+      tags: [Users]
+      operationId: Users_Register
+      summary: Register a new user
+      description: |
+        Creates a user account. The email is unique, compared
+        case-insensitively. The password is hashed with PBKDF2 and is never
+        returned.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+            example:
+              email: maya@example.com
+              displayName: Maya Lopez
+              password: Sunrise2026
+      responses:
+        '201':
+          description: User created.
+          headers:
+            Location:
+              description: URL of the new user (`/users/me` once signed in).
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 0193a6f0-1111-7aaa-8bbb-222233334444
+                email: maya@example.com
+                displayName: Maya Lopez
+                createdAt: '2026-12-01T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: The email is already registered.
+          headers:
+            x-error-code:
+              $ref: '#/components/headers/ErrorCode'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                code: EmailAlreadyRegistered
+                detail: This email is already registered.
+        default:
+          $ref: '#/components/responses/Error'
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: Users_GetMe
+      summary: Get the signed-in user's profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: The bearer token is missing, invalid, or expired.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+            x-error-code:
+              $ref: '#/components/headers/ErrorCode'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /auth/token:
+    post:
+      tags: [Auth]
+      operationId: Auth_Token
+      summary: Sign in (OAuth 2.0 password grant)
+      description: |
+        Exchanges email and password for a JWT access token
+        (RFC 6749 §4.3). Unknown email and wrong password return the same
+        `invalid_grant` error, with similar timing.
+        Only `grant_type=password` is supported. Refresh tokens are not issued.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+            example:
+              grant_type: password
+              username: demo@tasked.local
+              password: Demo1234!
+      responses:
+        '200':
+          description: Access token issued.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Pragma:
+              schema:
+                type: string
+                const: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                token_type: Bearer
+                expires_in: 3600
+        '400':
+          description: |
+            OAuth 2.0 error (RFC 6749 §5.2): `invalid_request` (missing or
+            invalid parameters), `unsupported_grant_type`, or `invalid_grant`
+            (wrong credentials).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+              examples:
+                badCredentials:
+                  value:
+                    error: invalid_grant
+                    error_description: Invalid email or password.
+                wrongGrant:
+                  value:
+                    error: unsupported_grant_type
+                    error_description: Only grant_type=password is supported.
+        default:
+          $ref: '#/components/responses/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        HS256-signed JWT with claims `sub`, `email`, `name`, `iss`, `aud`,
+        `iat`, `exp`, `jti`. Lifetime 60 minutes.
+
+  parameters:
+    ApiVersion:
+      name: api-version
+      in: query
+      required: true
+      description: API version in `YYYY-MM-DD` format.
+      schema:
+        type: string
+        enum: ['2026-12-01']
+
+  headers:
+    ErrorCode:
+      description: Stable error code, the same as `code` in the body.
+      schema:
+        type: string
+
+  schemas:
+    User:
+      type: object
+      description: |
+        A user account. The same schema is used for the registration request
+        and the responses. `password` is write-only and never returned.
+      additionalProperties: false
+      required: [id, email, displayName, password, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+          description: At least one letter and one digit.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    TokenRequest:
+      type: object
+      required: [grant_type, username, password]
+      properties:
+        grant_type:
+          type: string
+          const: password
+        username:
+          type: string
+          description: The user's email address.
+        password:
+          type: string
+          format: password
+
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token:
+          type: string
+          description: Signed JWT.
+        token_type:
+          type: string
+          const: Bearer
+        expires_in:
+          type: integer
+          format: int32
+          description: Lifetime in seconds.
+
+    OAuthError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [invalid_request, invalid_grant, unsupported_grant_type]
+        error_description:
+          type: string
+
+    ProblemDetails:
+      type: object
+      description: RFC 9457 problem details with a stable `code` extension.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Stable error code. See `specs/business-rules.md#error-code-catalogue`.
+          enum:
+            - ValidationFailed
+            - InvalidRequestBody
+            - UnknownField
+            - ReadOnlyField
+            - InvalidQueryParameter
+            - MissingApiVersionParameter
+            - UnsupportedApiVersionValue
+            - Unauthenticated
+            - EmailAlreadyRegistered
+            - InternalError
+        traceId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: W3C trace ID of the request (the trace-id part of `traceparent`).
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  responses:
+    BadRequest:
+      description: Validation failure, malformed body, or missing or unsupported `api-version`.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+            title: One or more validation errors occurred.
+            status: 400
+            code: ValidationFailed
+            errors:
+              password: [Password must contain at least one letter and one digit.]
+    Error:
+      description: Unexpected error. Details are not exposed; use `traceId`.
+      headers:
+        x-error-code:
+          $ref: '#/components/headers/ErrorCode'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
