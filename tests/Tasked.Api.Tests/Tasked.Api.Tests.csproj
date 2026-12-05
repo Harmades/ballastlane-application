@@ -9,4 +9,8 @@
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Tasked.Api.Tests.Contract" />
+    <Using Include="Tasked.Api.Tests.Infrastructure" />
+  </ItemGroup>
 </Project>
