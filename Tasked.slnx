@@ -12,6 +12,7 @@
     <Project Path="tests/Tasked.Application.Tests/Tasked.Application.Tests.csproj" />
     <Project Path="tests/Tasked.Architecture.Tests/Tasked.Architecture.Tests.csproj" />
     <Project Path="tests/Tasked.Domain.Tests/Tasked.Domain.Tests.csproj" />
+    <Project Path="tests/Tasked.E2E.Tests/Tasked.E2E.Tests.csproj" />
     <Project Path="tests/Tasked.Infrastructure.Tests/Tasked.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

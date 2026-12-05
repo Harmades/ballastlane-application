@@ -99,6 +99,8 @@ This guarantees that every documented status code, such as `412`, `415`, and `40
 
 A shared fixture listens to `page.Console` and `page.PageError` in **every** test. Any `error` or `warning` message, or any uncaught exception, fails the test with the message text. This enforces TR-F17 ("no warnings in the browser console").
 
+One narrow exception (L-10): browsers log every non-2xx response as a console error ("Failed to load resource: the server responded with a status of 412"), even when the app handles it. A test that deliberately causes an error response declares it (`ExpectHttpError(412)`), and the guard then ignores only the browser's own network line for exactly that status. Every other message still fails the test, including an undeclared status, any application `console.error` or warning, and any uncaught exception. Scenarios that declare statuses: E2E-02 (409), E2E-03 (400), E2E-10 (412), E2E-12 (404), and E2E-13 (401).
+
 ### 2.4 Scenarios
 
 | ID | Scenario | Covers |
@@ -115,7 +117,7 @@ A shared fixture listens to `page.Console` and `page.PageError` in **every** tes
 | E2E-10 | Open the same task in two browser contexts, save in one, then save in the other; the second sees the "modified elsewhere" message | AC-16 |
 | E2E-11 | Delete a task, cancel the confirmation, then delete and confirm; the task disappears | AC-17 |
 | E2E-12 | Sign in as Alex and open one of the demo user's task URLs; a "not found" state is shown | AC-18 |
-| E2E-13 | Expire the session (clear the token); the next action redirects to `/login` | AC-07 |
+| E2E-13 | Expire the session (the stored token is replaced by one the API rejects); the next action, a reload, ends the session and redirects to `/login` | AC-07 |
 | E2E-14 | **Mobile profile:** run the main path (sign in, create, complete, delete) at 360 px with no horizontal scrolling | AC-19 |
 
 Every acceptance criterion in [user-story.md](user-story.md) is covered by at least one scenario.
