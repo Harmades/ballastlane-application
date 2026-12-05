@@ -1,0 +1,50 @@
+/* Design tokens (design.md § 1.9). Semantic colours only: the default palette is removed. */
+@theme {
+  --color-*: initial;
+
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-fg: #0f172a;
+  --color-fg-muted: #475569;
+  --color-fg-subtle: #64748b;
+  --color-fg-disabled: #94a3b8;
+
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-active: #1e40af;
+  --color-accent-subtle: #eff6ff;
+  --color-accent-subtle-fg: #1d4ed8;
+  --color-on-accent: #ffffff;
+
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-subtle: #fef2f2;
+  --color-danger-subtle-fg: #b91c1c;
+  --color-success: #15803d;
+  --color-success-subtle: #f0fdf4;
+  --color-success-subtle-fg: #15803d;
+  --color-warning: #b45309;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-subtle-fg: #b45309;
+
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-overlay: 0 10px 30px -10px rgb(15 23 42 / 0.2), 0 2px 6px rgb(15 23 42 / 0.06);
+
+  --container-content: 60rem;
+  --container-form: 40rem;
+  --container-auth: 25rem;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
