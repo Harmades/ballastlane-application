@@ -152,7 +152,9 @@ src/Tasked.Web/src/
     app.routes.ts             top-level routes, all lazy-loaded
     core/                     singletons, loaded once, never imported by shared/
       api/
-        schema.d.ts           generated from specs/api/*.yaml (openapi-typescript), never edited
+        tasks.schema.d.ts     generated from specs/api/tasks-api.openapi.yaml (openapi-typescript), never edited
+        identity.schema.d.ts  generated from specs/api/identity-api.openapi.yaml, never edited
+        api-types.ts          named aliases over the generated schemas (Pick/Omit for request shapes, L-09)
         api-config.ts         API base URL (from runtime config) + api-version constant
         api-error.ts          ProblemDetails → ApiError (code, status, field errors, traceId)
       auth/
@@ -162,14 +164,16 @@ src/Tasked.Web/src/
       http/
         auth.interceptor.ts       adds Authorization: Bearer
         api-version.interceptor.ts adds api-version
+        time-zone.interceptor.ts   adds x-timezone on POST and PATCH (TR-F10, BR-T-07)
         error.interceptor.ts      401 → signOut + redirect; maps errors to ApiError
       layout/
-        app-shell.component.ts    header, user menu, <router-outlet>
+        app-shell.component.ts    skip link, header, user menu, <router-outlet>, toast host
+        not-found.page.ts         the `**` route
       notifications/
         toast.service.ts
     features/
       auth/
-        pages/                login.page.ts, register.page.ts
+        pages/                login.page.ts, register.page.ts, auth-layout.component.ts
         auth.routes.ts
       tasks/
         data-access/
@@ -181,7 +185,7 @@ src/Tasked.Web/src/
         tasks.routes.ts
     shared/
       ui/                     design-system primitives (button, input, field, dialog, badge, ...)
-      utils/                  dates (user-local "today"), form helpers (apply server errors)
+      utils/                  dates.ts (user-local "today"), forms.ts (apply server errors, first error message)
   styles/
     tokens.css                design tokens in a Tailwind v4 @theme block (see design.md)
     styles.css                @import "tailwindcss"; tokens; base layer
@@ -197,7 +201,7 @@ src/Tasked.Web/src/
 | TR-F04 | **Zoneless + OnPush.** The app uses `provideZonelessChangeDetection()`, and every component sets `ChangeDetectionStrategy.OnPush`. `zone.js` is not installed. |
 | TR-F05 | **State with signals, no store library.** Each store is an `@Injectable` service with private writable signals, public read-only signals and `computed()` values, and methods that perform actions. No NgRx, Akita, or similar. RxJS is used only at the HTTP edge; results become signals in the store. |
 | TR-F06 | **Store scope.** `AuthStore` is provided in root. `TasksStore` is provided on the tasks route (`providers` in `tasks.routes.ts`), so its state is created on entry and destroyed on leave. |
-| TR-F07 | **Typed API layer.** All request and response types come from the generated `schema.d.ts`. There are no hand-written DTO interfaces. Regenerating is an npm script (`npm run api:types`) that runs before `build` and `test`. |
+| TR-F07 | **Typed API layer.** All request and response types come from the generated `tasks.schema.d.ts` and `identity.schema.d.ts`. There are no hand-written DTO interfaces. Regenerating is an npm script (`npm run api:types`) that runs before `build` and `test`. |
 | TR-F08 | **Runtime configuration.** The API base URL isn't compiled in. Aspire passes the API endpoint to the Angular process as an environment variable, and a `prestart` script writes it to `public/config.json`. An app initializer (`provideAppInitializer`) loads the file before the first route. The API is called cross-origin, with CORS (TR-46). |
 | TR-F09 | **Routing.** Every feature is lazy-loaded (`loadChildren` / `loadComponent`). Routes: `/login` and `/register` (guest only), `/tasks`, `/tasks/new`, `/tasks/:taskId/edit` (signed in only), `''` → `/tasks`, and `**` → not found. Route parameters are bound to component inputs (`withComponentInputBinding()`). List filter, sort, and paging state is kept in the **URL query string**, so a reload or shared link restores the view. |
 | TR-F10 | **HTTP interceptors** (functional, in this order): `api-version` → `time-zone` (adds `x-timezone` with the browser's `Intl.DateTimeFormat().resolvedOptions().timeZone`) → `auth` → `error`. The error interceptor turns every non-2xx response into an `ApiError`. On `401` (outside `/auth/token`) it signs out and redirects to `/login?returnUrl=…`. |
