@@ -138,3 +138,19 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - E2E-10 uses two browser contexts, checks that the user's input survives the 412, and checks that Reload brings the other context's change.
   - E2E-12 checks that another user's task shows no trace of its title.
 
+## Final pass: done criteria
+- **Instruction:** "Start final pass". The INSTRUCTIONS.md § 4 done criteria: every gate passes from a clean clone, every BR, CT, E2E and AC ID has a test, CT-03 is at 100%, and the README matches reality.
+- **Generated:** [genai.md](genai.md) (a draft write-up for the developer to curate, L-05), [presentation.md](presentation.md) (L-08), the AC references in each E2E scenario, and the README corrections.
+- **Validated by:**
+  - A script traced all 60 spec IDs to tests. CT-06 is a compile-time check, noted in `api-types.ts`.
+  - A fresh clone of the branch passed every gate, with the line-ending fix below:
+    - `dotnet build -warnaserror` with zero warnings, and 296 fast tests
+    - CT-03 at 29/29
+    - `npm ci`, `npm run lint`, 66 web tests, and `npm run build`
+    - `dotnet test tests/Tasked.E2E.Tests` green twice in a row (14 of 14)
+- **Corrected:**
+  - **AC-03 was not mapped:** testing § 2.4 claimed every AC was covered, but AC-03 had no scenario. Specs first: E2E-02 now also checks the weak-password rule message.
+  - **PostgreSQL version drift:** TR-03 said "MUST be PostgreSQL 17", but the AppHost ran Aspire's default `postgres:18.6`. Pinning 17 would have broken the developer's existing data volume, so the developer chose to move the spec to 18. The AppHost tag is now pinned, and the Testcontainers images follow.
+  - **Line endings:** the clean clone failed the Prettier gate on 66 files, because `core.autocrlf` checked them out with CRLF. A scoped `.gitattributes` and an `.editorconfig` override keep the web app on LF. Lint was re-verified from another fresh clone.
+- **Still open:** L-07. The Redocly lint was blocked by the environment's permission classifier a third time, and it was not worked around. The developer needs to run `npx @redocly/cli lint specs/api/*.yaml`.
+
