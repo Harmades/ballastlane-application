@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tasked.Api/Tasked.Api.csproj" />
+    <Project Path="src/Tasked.AppHost/Tasked.AppHost.csproj" />
+    <Project Path="src/Tasked.Application/Tasked.Application.csproj" />
+    <Project Path="src/Tasked.Domain/Tasked.Domain.csproj" />
+    <Project Path="src/Tasked.Infrastructure/Tasked.Infrastructure.csproj" />
+    <Project Path="src/Tasked.ServiceDefaults/Tasked.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tasked.Api.Tests/Tasked.Api.Tests.csproj" />
+    <Project Path="tests/Tasked.Application.Tests/Tasked.Application.Tests.csproj" />
+    <Project Path="tests/Tasked.Architecture.Tests/Tasked.Architecture.Tests.csproj" />
+    <Project Path="tests/Tasked.Domain.Tests/Tasked.Domain.Tests.csproj" />
+    <Project Path="tests/Tasked.Infrastructure.Tests/Tasked.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
