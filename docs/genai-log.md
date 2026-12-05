@@ -26,3 +26,19 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - A failed update leaves the entity untouched.
   - Email validation rejects display-name forms (`Maya <maya@x>`) and multiple `@` characters.
   - Every field error is reported together (BR-T-14).
+
+## Phase 3: Application
+- **Instruction:** phase 3 (TR-21, TR-25, TR-56, TR-58; api-conventions § Filtering; L-01).
+- **Generated:** ports (`ITaskRepository`, `IUserRepository`, `IPasswordHasher`, `ITokenIssuer`); `TaskService`, `UserService`, `AuthService`; `TaskQueryParser`; `Today` (time zones); the filter tokenizer and recursive-descent parser (`src/Tasked.Application/Tasks/Filtering/FilterParser.cs`); and 95 tests.
+- **Validated by:** the tests were committed red first. 95 tests are green, and Application coverage is 95.9% of lines and 90% of branches. The filter tests cover every operator, precedence (`and` over `or`, `not` over `and`), left associativity, grouping, `''` escaping, case sensitivity, the 1024-character and 10-comparison limits, type checks on literals, and malformed input.
+- **Corrected:**
+  - The `SortDirection` enum clashed with `Shouldly.SortDirection` in tests; fixed with a using alias.
+  - The xUnit v3 analyzer (xUnit1051) required `TestContext.Current.CancellationToken` in NSubstitute `DidNotReceive` calls.
+  - The parser reports errors through return values, not exceptions, which avoids custom exception types and the CA1032/CA1064 analyzer rules.
+- **Edge cases:**
+  - Unknown emails still run a hash verification against a dummy hash, so timing doesn't reveal which emails exist (BR-U-07).
+  - `If-Match` is checked before validation. A concurrent write detected by the repository (version mismatch) is also reported as 412.
+  - Read-only fields are accepted only when equal to the current value, comparing instants rather than strings for dates (BR-T-12).
+  - Only IANA time-zone IDs are accepted, even on Windows, where Windows zone IDs would also resolve (BR-T-15).
+  - A task created at 21:00 in New York, which is already the next day in UTC, now uses the local date (L-01).
+  - Lists fetch `maxpagesize + 1` rows to decide whether a `nextLink` is needed, without a `COUNT(*)`.
