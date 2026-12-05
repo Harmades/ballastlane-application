@@ -366,7 +366,7 @@ components:
         dueDate:
           type: string
           format: date
-          description: Calendar date. Must be today (UTC) or later on create.
+          description: Calendar date. Must be today or later (in the caller's `x-timezone`) on create.
         ownerId:
           type: string
           format: uuid

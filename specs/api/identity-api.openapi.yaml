@@ -310,30 +310,37 @@ components:
           type: string
           format: uri-reference
         code:
-          type: string
-          description: Stable error code. See `specs/business-rules.md#error-code-catalogue`.
-          enum:
-            - ValidationFailed
-            - InvalidRequestBody
-            - UnknownField
-            - ReadOnlyField
-            - InvalidQueryParameter
-            - MissingApiVersionParameter
-            - UnsupportedApiVersionValue
-            - Unauthenticated
-            - EmailAlreadyRegistered
-            - TooManyRequests
-            - InternalError
+          $ref: '#/components/schemas/ErrorCode'
         traceId:
           type: string
           pattern: '^[0-9a-f]{32}$'
           description: W3C trace ID of the request (the trace-id part of `traceparent`).
         errors:
           type: object
+          description: Present only when `code` is `ValidationFailed`. Keys are camelCase field names.
           additionalProperties:
             type: array
             items:
               type: string
+
+    ErrorCode:
+      type: string
+      description: Stable error code. See `specs/business-rules.md#error-code-catalogue`.
+      enum:
+        - ValidationFailed
+        - InvalidRequestBody
+        - UnknownField
+        - ReadOnlyField
+        - InvalidQueryParameter
+        - MissingApiVersionParameter
+        - UnsupportedApiVersionValue
+        - Unauthenticated
+        - EmailAlreadyRegistered
+        - TooManyRequests
+        - InternalError
+      x-ms-enum:
+        name: ErrorCode
+        modelAsString: true
 
   responses:
     BadRequest:
