@@ -19,7 +19,9 @@ describe('forms (TR-F11)', () => {
 
   it('returns the messages that match no control, so the page can show them elsewhere', () => {
     const f = form();
-    expect(applyServerErrors(f, { email: ['Taken'], other: ['Something else'] })).toEqual(['Something else']);
+    expect(applyServerErrors(f, { email: ['Taken'], other: ['Something else'] })).toEqual([
+      'Something else',
+    ]);
   });
 
   it('a server error clears once the user edits the field', () => {

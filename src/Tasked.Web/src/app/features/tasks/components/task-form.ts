@@ -2,11 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterNextRender,
   booleanAttribute,
   computed,
   effect,
   input,
-  linkedSignal,
   output,
   signal,
   viewChild,
@@ -26,6 +26,7 @@ import { TkControl } from '../../../shared/ui/control';
 import { TkField } from '../../../shared/ui/field';
 import { TkSelectBox } from '../../../shared/ui/select-box';
 import type { IsoDate } from '../../../shared/utils/dates';
+import { applyServerErrors, errorMessage } from '../../../shared/utils/forms';
 import { STATUS_OPTIONS } from './status-badge';
 
 export type TaskFormValue = TaskDraft;
@@ -38,7 +39,7 @@ type FieldName = (typeof FIELDS)[number];
 
 /**
  * New and edit task form (design.md § 3 Task form, TR-F11). Client checks mirror BR-T-01..08;
- * server field errors (ProblemDetails `errors`) show under the same fields until that field changes.
+ * server field errors (ProblemDetails `errors`) become `server` errors on the same controls until edited (TR-F11).
  */
 @Component({
   selector: 'tk-task-form',
@@ -101,6 +102,8 @@ export class TaskForm {
   readonly serverErrors = input<FieldErrors | null>(null);
   readonly saving = input(false, { transform: booleanAttribute });
   readonly cancelQuery = input<Params | null>(null);
+  /** Focus Title on first render (the New task page, design.md § 3). */
+  readonly focusTitle = input(false, { transform: booleanAttribute });
   readonly save = output<TaskFormValue>();
 
   protected readonly titleMax = TITLE_MAX;
@@ -120,10 +123,6 @@ export class TaskForm {
   /** Bumps on every form event, so signal-based views see value, touched and status changes. */
   readonly #events = toSignal(this.form.events);
   readonly #submitted = signal(false);
-  /** Server errors, cleared field by field as the user edits. */
-  readonly #server = linkedSignal(
-    () => ({ ...(this.serverErrors() ?? {}) }) as Record<string, readonly string[]>,
-  );
 
   protected readonly descriptionLength = computed(() => {
     this.#events();
@@ -150,6 +149,12 @@ export class TaskForm {
   };
 
   constructor() {
+    afterNextRender(() => {
+      if (this.focusTitle()) {
+        this.titleInput().nativeElement.focus();
+      }
+    });
+
     effect(() => {
       const task = this.task();
       if (task) {
@@ -163,29 +168,17 @@ export class TaskForm {
       }
     });
 
-    for (const name of FIELDS) {
-      this.form.controls[name].valueChanges.subscribe(() => {
-        if (this.#server()[name]) {
-          this.#server.update((errors) =>
-            Object.fromEntries(Object.entries(errors).filter(([key]) => key !== name)),
-          );
-        }
-      });
-    }
+    effect(() => {
+      const errors = this.serverErrors();
+      if (errors) {
+        applyServerErrors(this.form, errors);
+      }
+    });
   }
 
   protected errorFor(name: FieldName): string | null {
     this.#events();
-    const server = this.#server()[name]?.[0];
-    if (server) {
-      return server;
-    }
-
-    const control = this.form.controls[name];
-    if (!control.invalid || !(control.touched || this.#submitted())) {
-      return null;
-    }
-    return (Object.values(control.errors ?? {})[0] as string | undefined) ?? null;
+    return errorMessage(this.form.controls[name], this.#submitted());
   }
 
   protected submit(): void {
