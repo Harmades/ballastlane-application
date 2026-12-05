@@ -106,7 +106,7 @@ These credentials are for local demo only.
 
 | Suite | Command |
 |---|---|
-| Everything except E2E | `dotnet test --filter "Category!=E2E"` |
+| Everything except E2E | `dotnet test --solution Tasked.slnx --filter-not-trait "Category=E2E"` |
 | End-to-end (Playwright) | See below |
 | Angular unit tests | `cd src/Tasked.Web; npm test` |
 

@@ -19,7 +19,7 @@ The OpenAPI files in [api/](api/) are the source of truth (TR-50). Contract test
 
 They live in `Tasked.Api.Tests/Contract/` and use:
 - `Microsoft.OpenApi` (with its YAML reader) to load the design-first files
-- `JsonSchema.Net`, which supports JSON Schema 2020-12 as used by OpenAPI 3.1, to validate response bodies
+- a small in-house validator (`OpenApiSchemaValidator`) for the JSON Schema subset the contracts use (types, formats, `required`, `enum`, `const`, lengths, `items`, `additionalProperties`, `writeOnly`), working directly on the parsed OpenAPI model
 
 There are three layers.
 
@@ -146,4 +146,4 @@ pwsh tests/Tasked.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
 dotnet test tests/Tasked.E2E.Tests
 ```
 
-Docker must be running, because the AppHost starts PostgreSQL. E2E tests are tagged `[Trait("Category", "E2E")]` and live in their own project, so that the fast suites (`dotnet test --filter "Category!=E2E"`) run without browsers.
+Docker must be running, because the AppHost starts PostgreSQL. E2E tests are tagged `[Trait("Category", "E2E")]` and live in their own project, so that the fast suites (`dotnet test --solution Tasked.slnx --filter-not-trait "Category=E2E"`) run without browsers.

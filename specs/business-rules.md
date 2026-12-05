@@ -85,6 +85,7 @@ Every error code the API can return. Codes are stable strings: adding one requir
 | `EmailAlreadyRegistered` | 409 | Registration used an email that's already taken |
 | `PreconditionFailed` | 412 | `If-Match` doesn't match the current ETag |
 | `UnsupportedMediaType` | 415 | PATCH wasn't sent as `application/merge-patch+json` |
+| `TooManyRequests` | 429 | Too many sign-in attempts; retry after the `Retry-After` delay (TR-49) |
 | `InvalidTimeZone` | 400 | The `x-timezone` header isn't a known IANA time zone |
 | `InternalError` | 500 | Unexpected failure. No details are exposed; the `traceId` is included |
 

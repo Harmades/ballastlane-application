@@ -177,6 +177,19 @@ paths:
                   value:
                     error: unsupported_grant_type
                     error_description: Only grant_type=password is supported.
+        '429':
+          description: Too many sign-in attempts for this client and username (TR-49).
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+            x-error-code:
+              $ref: '#/components/headers/ErrorCode'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         default:
           $ref: '#/components/responses/Error'
 
@@ -309,6 +322,7 @@ components:
             - UnsupportedApiVersionValue
             - Unauthenticated
             - EmailAlreadyRegistered
+            - TooManyRequests
             - InternalError
         traceId:
           type: string
