@@ -38,7 +38,7 @@ public sealed class UserServiceTests
         var result = await _service.RegisterAsync("bad", "", "x", TestContext.Current.CancellationToken);
 
         result.Error!.Code.ShouldBe(ErrorCodes.ValidationFailed);
-        await _users.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _users.DidNotReceiveWithAnyArgs().AddAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]

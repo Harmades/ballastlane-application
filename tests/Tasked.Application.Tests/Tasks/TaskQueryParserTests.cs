@@ -1,5 +1,6 @@
 using Tasked.Application.Tasks;
 using Tasked.Domain.Common;
+using SortDirection = Tasked.Application.Tasks.SortDirection;
 
 namespace Tasked.Application.Tests.Tasks;
 

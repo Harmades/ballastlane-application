@@ -41,7 +41,7 @@ public sealed class TaskServiceTests
         var result = await _service.CreateAsync(Owner, new CreateTaskCommand(Draft(dueDate: "2026-12-01"), [], null), TestContext.Current.CancellationToken);
 
         result.Error!.Code.ShouldBe(ErrorCodes.ValidationFailed);
-        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class TaskServiceTests
         var result = await _service.UpdateAsync(Owner, task.Id, Update(new TaskPatch(), expectedVersion: 4), TestContext.Current.CancellationToken);
 
         result.Error!.Code.ShouldBe(ErrorCodes.PreconditionFailed);
-        await _repository.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class TaskServiceTests
         var result = await _service.UpdateAsync(Owner, task.Id, Update(new TaskPatch { Title = Optional.Of<string?>("") }), TestContext.Current.CancellationToken);
 
         result.Error!.Code.ShouldBe(ErrorCodes.ValidationFailed);
-        await _repository.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, TestContext.Current.CancellationToken);
     }
 
     [Fact]
