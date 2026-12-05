@@ -7,7 +7,7 @@ using Tasked.Infrastructure.Seeding;
 
 namespace Tasked.Infrastructure.Tests.Seeding;
 
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresGroup.Name)]
 public sealed class DemoDataSeederTests(PostgresFixture postgres)
 {
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero));

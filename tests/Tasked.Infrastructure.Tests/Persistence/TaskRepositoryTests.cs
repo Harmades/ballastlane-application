@@ -5,7 +5,7 @@ using Tasked.Infrastructure.Persistence;
 
 namespace Tasked.Infrastructure.Tests.Persistence;
 
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresGroup.Name)]
 public sealed class TaskRepositoryTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Created = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);

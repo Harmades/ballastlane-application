@@ -3,7 +3,7 @@ using Tasked.Infrastructure.Persistence;
 
 namespace Tasked.Infrastructure.Tests.Persistence;
 
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresGroup.Name)]
 public sealed class UserRepositoryTests(PostgresFixture postgres)
 {
     private readonly UserRepository _repository = new(postgres.DataSource);

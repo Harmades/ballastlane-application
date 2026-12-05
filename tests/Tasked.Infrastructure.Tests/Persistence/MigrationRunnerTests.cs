@@ -2,7 +2,7 @@ using Tasked.Infrastructure.Persistence;
 
 namespace Tasked.Infrastructure.Tests.Persistence;
 
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresGroup.Name)]
 public sealed class MigrationRunnerTests(PostgresFixture postgres)
 {
     [Fact]
