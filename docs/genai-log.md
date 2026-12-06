@@ -154,3 +154,10 @@ Raw notes per implementation phase (INSTRUCTIONS.md § 6). The developer curates
   - **Line endings:** the clean clone failed the Prettier gate on 66 files, because `core.autocrlf` checked them out with CRLF. A scoped `.gitattributes` and an `.editorconfig` override keep the web app on LF. Lint was re-verified from another fresh clone.
 - **Still open:** L-07. The Redocly lint was blocked by the environment's permission classifier a third time, and it was not worked around. The developer needs to run `npx @redocly/cli lint specs/api/*.yaml`.
 
+## Post-review: root URLs
+- **Instruction:** the developer ran the AppHost as the README says. The frontend URL showed a blank page, and the API URL showed nothing until `/scalar` was appended. The API root should open the docs.
+- **Corrected:**
+  - **Blank page at `/`:** the guest-only routes are lazy children of an empty path. The router matched `''` there, found no child, and never reached the shell's `'' → tasks` redirect. No test opened the root URL: the unit tests navigate to explicit paths, and E2E starts at `/login` or `/tasks`. A new routing spec was red first. The redirect now comes before the auth route, so a guest lands on sign in and a signed-in user on the task list.
+  - **The routing spec's first run timed out:** the navigation wasn't hanging. Vitest transforms a lazy chunk the first time it is imported, which took about 8 s against a 5 s test timeout. A probe that timed each step showed this. The spec now loads the lazy chunks in `beforeAll`, and no test timeout was raised.
+  - **API root:** specs first: TR-51 now requires `/` to redirect to `/scalar`. The test was red with a 404. The redirect is anonymous and Development-only, and it is excluded from the generated document so CT-01 still matches the YAML.
+- **Validated by:** 69 web tests and lint; the API suite (95, including the contract tests); the live AppHost, where `/` shows Sign in with an empty console and the API URL opens Scalar.

@@ -81,7 +81,7 @@ The first run pulls the PostgreSQL image, installs the Angular app's npm package
 | Resource | What it is |
 |---|---|
 | `web` | The Angular app: start here |
-| `api` → **API docs** | Scalar UI at `/scalar`, where you can try every endpoint live |
+| `api` → **API docs** | Scalar UI at `/scalar` (the API's own URL redirects there), where you can try every endpoint live |
 | `postgres` → pgAdmin | Browse the database |
 | Traces, logs, metrics | OpenTelemetry for every request, from the browser through the API to SQL |
 
