@@ -1,0 +1,22 @@
+The task API is fairly simple (GET, POST, PATCH, DELETE) and can be done in a simple manner without the architecture and technical requirements. However, I realized the core of the problem is not the API itself, but putting an architecture in place that allows for a clean separation of concerns, testability, and maintainability.
+
+I took the initiative to use other technologies and patterns: Aspire, Azure REST API Guidelines, OpenAPI:
+- Aspire polishes the dev experience, makes it much easier to start the project for the review panel.
+- Azure REST API guidelines may feel overly restrictive, but they are a good starting point for a real-world project.
+- OpenAPI is now included in ASP.NET and is very useful for thinking about the API design and for generating the frontend code.
+
+To better drive the AI, I used a spec-driven approach: the folder /specs contains all the documentations necessary to complete the desired full-stack application. That's why my prompts are simple, I moved away from prompt engineering to spec driven development with AI.
+
+I iterated with AI to produces those documents (excepte Azure API REST guidelines which I downloaded from https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) and reviewed them carefully. The quality of the specs drive the quality of the result, so I prefer to spend more time specifying what I want instead of prompting to get the result.
+
+A few examples of spec documents I changed:
+- specs/api-conventions.md
+    => AI made a list of all conventions it will follow, which resulted in a lot of duplication. I deleted those.
+    => I also removed a decision it took to not follow the OData format for querying. It's easier to implement but is what makes the API guidelines powerful IMO.
+    => I used traceparent instead of x-ms-request-id which is Microsoft-specific.
+- specs/technical-requirements.md
+    => I explicitly asked the folder structure of the Angular app to be specified. It was omitted because "the frontend isn't the core of exercise", which I disagreed with. It's a full-stack exercise after all.
+- specs/testing.md
+    => I asked for more test diversity: E2E tests with Playwright, some contract tests (is the API conforming to the guidelines?)
+
+Given a correct set of specs, the solution was generated with only a few prompts: I only had to correct because the app routing was initially broken.

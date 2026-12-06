@@ -1,5 +1,7 @@
 # Tasked
 
+> ⚠️ This is a technical README.md which describes the architecture, design and start instructions. The presentation is in [PRESENTATION.txt](PRESENTATION.txt). You can see my prompt history in [PROMPTS.md](PROMPTS.md).
+
 A personal task manager: register, sign in, and manage your own tasks with a status and a due date.
 
 Built for the Ballast Lane .NET technical exercise with an ASP.NET Core Web API, PostgreSQL, Angular, Clean Architecture, and TDD, all orchestrated by .NET Aspire.
