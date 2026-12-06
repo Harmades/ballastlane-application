@@ -109,6 +109,9 @@ if (app.Environment.IsDevelopment())
             options.Servers = [new ScalarServer($"{context.Request.Scheme}://{context.Request.Host}", "This host")];
         })
         .AllowAnonymous();
+
+    // The API's own URL opens the docs (TR-51); kept out of the generated document, which must match the YAML (CT-01).
+    app.MapGet("/", () => Results.Redirect("/scalar")).AllowAnonymous().ExcludeFromDescription();
 }
 
 app.MapDefaultEndpoints();
