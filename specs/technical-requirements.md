@@ -127,7 +127,7 @@ The approach is **JWT bearer authentication with an OAuth 2.0-compatible token e
 | ID | Requirement |
 |---|---|
 | TR-50 | The contracts in [api/tasks-api.openapi.yaml](api/tasks-api.openapi.yaml) and [api/identity-api.openapi.yaml](api/identity-api.openapi.yaml) are the **source of truth** (design-first). |
-| TR-51 | The Api project **MUST** serve both design-first files **as written** (linked from `specs/api/`, not copied by hand, so there is one copy) at `/openapi/tasks.yaml` and `/openapi/identity.yaml`, and an interactive **Scalar** UI at `/scalar`. In Scalar both documents can be selected, and requests can be sent live with a bearer token. The docs are served whenever the app runs in Development, so they start with the app. |
+| TR-51 | The Api project **MUST** serve both design-first files **as written** (linked from `specs/api/`, not copied by hand, so there is one copy) at `/openapi/tasks.yaml` and `/openapi/identity.yaml`, and an interactive **Scalar** UI at `/scalar`. The API root `/` **MUST** redirect to `/scalar`, so the API's own URL opens the docs. In Scalar both documents can be selected, and requests can be sent live with a bearer token. The docs are served whenever the app runs in Development, so they start with the app. |
 | TR-52 | One ASP.NET host serves both APIs as two OpenAPI document groups: `tasks` and `identity`. |
 | TR-53 | API versioning **MUST** use `Asp.Versioning.Mvc` with a required `api-version` query parameter. The initial version is `2026-12-01`. |
 | TR-54 | JSON **MUST** use `System.Text.Json` with camelCase names, string enums, and `UnmappedMemberHandling.Disallow`, so unknown fields are rejected with 400. |
